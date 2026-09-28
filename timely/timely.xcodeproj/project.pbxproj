@@ -1,0 +1,932 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7D2BE01F306AF34600716A8A /* timely Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 7D2BE01E306AF34600716A8A /* timely Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7D2BE00B306AF34600716A8A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D2BDFF5306AF34200716A8A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D2BDFFC306AF34200716A8A;
+			remoteInfo = timely;
+		};
+		7D2BE015306AF34600716A8A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D2BDFF5306AF34200716A8A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D2BDFFC306AF34200716A8A;
+			remoteInfo = timely;
+		};
+		7D2BE020306AF34600716A8A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D2BDFF5306AF34200716A8A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D2BE01D306AF34600716A8A;
+			remoteInfo = "timely Watch App";
+		};
+		7D2BE02E306AF34700716A8A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D2BDFF5306AF34200716A8A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D2BE01D306AF34600716A8A;
+			remoteInfo = "timely Watch App";
+		};
+		7D2BE038306AF34700716A8A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D2BDFF5306AF34200716A8A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D2BE01D306AF34600716A8A;
+			remoteInfo = "timely Watch App";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7D2BE042306AF34700716A8A /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolder = Product;
+			files = (
+				7D2BE01F306AF34600716A8A /* timely Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		7D2BDFFD306AF34200716A8A /* timely.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = timely.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D2BE00A306AF34600716A8A /* timelyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = timelyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D2BE014306AF34600716A8A /* timelyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = timelyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D2BE01E306AF34600716A8A /* timely Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "timely Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D2BE02D306AF34700716A8A /* timely Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "timely Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D2BE037306AF34700716A8A /* timely Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "timely Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7D2BDFFF306AF34200716A8A /* timely */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = timely;
+			sourceTree = "<group>";
+		};
+		7D2BE00D306AF34600716A8A /* timelyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = timelyTests;
+			sourceTree = "<group>";
+		};
+		7D2BE017306AF34600716A8A /* timelyUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = timelyUITests;
+			sourceTree = "<group>";
+		};
+		7D2BE022306AF34600716A8A /* timely Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "timely Watch App";
+			sourceTree = "<group>";
+		};
+		7D2BE030306AF34700716A8A /* timely Watch AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "timely Watch AppTests";
+			sourceTree = "<group>";
+		};
+		7D2BE03A306AF34700716A8A /* timely Watch AppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "timely Watch AppUITests";
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7D2BDFFA306AF34200716A8A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		7D2BE007306AF34600716A8A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		7D2BE011306AF34600716A8A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		7D2BE01B306AF34600716A8A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		7D2BE02A306AF34700716A8A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		7D2BE034306AF34700716A8A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7D2BDFF4306AF34200716A8A = {
+			isa = PBXGroup;
+			children = (
+				7D2BDFFF306AF34200716A8A /* timely */,
+				7D2BE00D306AF34600716A8A /* timelyTests */,
+				7D2BE017306AF34600716A8A /* timelyUITests */,
+				7D2BE022306AF34600716A8A /* timely Watch App */,
+				7D2BE030306AF34700716A8A /* timely Watch AppTests */,
+				7D2BE03A306AF34700716A8A /* timely Watch AppUITests */,
+				7D2BDFFE306AF34200716A8A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7D2BDFFE306AF34200716A8A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7D2BDFFD306AF34200716A8A /* timely.app */,
+				7D2BE00A306AF34600716A8A /* timelyTests.xctest */,
+				7D2BE014306AF34600716A8A /* timelyUITests.xctest */,
+				7D2BE01E306AF34600716A8A /* timely Watch App.app */,
+				7D2BE02D306AF34700716A8A /* timely Watch AppTests.xctest */,
+				7D2BE037306AF34700716A8A /* timely Watch AppUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7D2BDFFC306AF34200716A8A /* timely */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D2BE043306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely" */;
+			buildPhases = (
+				7D2BDFF9306AF34200716A8A /* Sources */,
+				7D2BDFFA306AF34200716A8A /* Frameworks */,
+				7D2BDFFB306AF34200716A8A /* Resources */,
+				7D2BE042306AF34700716A8A /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7D2BE021306AF34600716A8A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7D2BDFFF306AF34200716A8A /* timely */,
+			);
+			name = timely;
+			productName = timely;
+			productReference = 7D2BDFFD306AF34200716A8A /* timely.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7D2BE009306AF34600716A8A /* timelyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D2BE046306AF34700716A8A /* Build configuration list for PBXNativeTarget "timelyTests" */;
+			buildPhases = (
+				7D2BE006306AF34600716A8A /* Sources */,
+				7D2BE007306AF34600716A8A /* Frameworks */,
+				7D2BE008306AF34600716A8A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7D2BE00C306AF34600716A8A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7D2BE00D306AF34600716A8A /* timelyTests */,
+			);
+			name = timelyTests;
+			productName = timelyTests;
+			productReference = 7D2BE00A306AF34600716A8A /* timelyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7D2BE013306AF34600716A8A /* timelyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D2BE049306AF34700716A8A /* Build configuration list for PBXNativeTarget "timelyUITests" */;
+			buildPhases = (
+				7D2BE010306AF34600716A8A /* Sources */,
+				7D2BE011306AF34600716A8A /* Frameworks */,
+				7D2BE012306AF34600716A8A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7D2BE016306AF34600716A8A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7D2BE017306AF34600716A8A /* timelyUITests */,
+			);
+			name = timelyUITests;
+			productName = timelyUITests;
+			productReference = 7D2BE014306AF34600716A8A /* timelyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		7D2BE01D306AF34600716A8A /* timely Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D2BE03F306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely Watch App" */;
+			buildPhases = (
+				7D2BE01A306AF34600716A8A /* Sources */,
+				7D2BE01B306AF34600716A8A /* Frameworks */,
+				7D2BE01C306AF34600716A8A /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				7D2BE022306AF34600716A8A /* timely Watch App */,
+			);
+			name = "timely Watch App";
+			productName = "timely Watch App";
+			productReference = 7D2BE01E306AF34600716A8A /* timely Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7D2BE02C306AF34700716A8A /* timely Watch AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D2BE04C306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely Watch AppTests" */;
+			buildPhases = (
+				7D2BE029306AF34700716A8A /* Sources */,
+				7D2BE02A306AF34700716A8A /* Frameworks */,
+				7D2BE02B306AF34700716A8A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7D2BE02F306AF34700716A8A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7D2BE030306AF34700716A8A /* timely Watch AppTests */,
+			);
+			name = "timely Watch AppTests";
+			productName = "timely Watch AppTests";
+			productReference = 7D2BE02D306AF34700716A8A /* timely Watch AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7D2BE036306AF34700716A8A /* timely Watch AppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D2BE04F306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely Watch AppUITests" */;
+			buildPhases = (
+				7D2BE033306AF34700716A8A /* Sources */,
+				7D2BE034306AF34700716A8A /* Frameworks */,
+				7D2BE035306AF34700716A8A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7D2BE039306AF34700716A8A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7D2BE03A306AF34700716A8A /* timely Watch AppUITests */,
+			);
+			name = "timely Watch AppUITests";
+			productName = "timely Watch AppUITests";
+			productReference = 7D2BE037306AF34700716A8A /* timely Watch AppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7D2BDFF5306AF34200716A8A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					7D2BDFFC306AF34200716A8A = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					7D2BE009306AF34600716A8A = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 7D2BDFFC306AF34200716A8A;
+					};
+					7D2BE013306AF34600716A8A = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 7D2BDFFC306AF34200716A8A;
+					};
+					7D2BE01D306AF34600716A8A = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					7D2BE02C306AF34700716A8A = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 7D2BE01D306AF34600716A8A;
+					};
+					7D2BE036306AF34700716A8A = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 7D2BE01D306AF34600716A8A;
+					};
+				};
+			};
+			buildConfigurationList = 7D2BDFF8306AF34200716A8A /* Build configuration list for PBXProject "timely" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 7D2BDFF4306AF34200716A8A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7D2BDFFE306AF34200716A8A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7D2BDFFC306AF34200716A8A /* timely */,
+				7D2BE009306AF34600716A8A /* timelyTests */,
+				7D2BE013306AF34600716A8A /* timelyUITests */,
+				7D2BE01D306AF34600716A8A /* timely Watch App */,
+				7D2BE02C306AF34700716A8A /* timely Watch AppTests */,
+				7D2BE036306AF34700716A8A /* timely Watch AppUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7D2BDFFB306AF34200716A8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE008306AF34600716A8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE012306AF34600716A8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE01C306AF34600716A8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE02B306AF34700716A8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE035306AF34700716A8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7D2BDFF9306AF34200716A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE006306AF34600716A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE010306AF34600716A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE01A306AF34600716A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE029306AF34700716A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		7D2BE033306AF34700716A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7D2BE00C306AF34600716A8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D2BDFFC306AF34200716A8A /* timely */;
+			targetProxy = 7D2BE00B306AF34600716A8A /* PBXContainerItemProxy */;
+		};
+		7D2BE016306AF34600716A8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D2BDFFC306AF34200716A8A /* timely */;
+			targetProxy = 7D2BE015306AF34600716A8A /* PBXContainerItemProxy */;
+		};
+		7D2BE021306AF34600716A8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D2BE01D306AF34600716A8A /* timely Watch App */;
+			targetProxy = 7D2BE020306AF34600716A8A /* PBXContainerItemProxy */;
+		};
+		7D2BE02F306AF34700716A8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D2BE01D306AF34600716A8A /* timely Watch App */;
+			targetProxy = 7D2BE02E306AF34700716A8A /* PBXContainerItemProxy */;
+		};
+		7D2BE039306AF34700716A8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D2BE01D306AF34600716A8A /* timely Watch App */;
+			targetProxy = 7D2BE038306AF34700716A8A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7D2BE03D306AF34700716A8A /* Debug configuration for PBXProject "timely" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		7D2BE03E306AF34700716A8A /* Release configuration for PBXProject "timely" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		7D2BE040306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely Watch App" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = timely;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "les-5-fantastiques.timely";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		7D2BE041306AF34700716A8A /* Release configuration for PBXNativeTarget "timely Watch App" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = timely;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "les-5-fantastiques.timely";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		7D2BE044306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = timely;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7D2BE045306AF34700716A8A /* Release configuration for PBXNativeTarget "timely" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = timely;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7D2BE047306AF34700716A8A /* Debug configuration for PBXNativeTarget "timelyTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timelyTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/timely.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/timely";
+			};
+			name = Debug;
+		};
+		7D2BE048306AF34700716A8A /* Release configuration for PBXNativeTarget "timelyTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timelyTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/timely.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/timely";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7D2BE04A306AF34700716A8A /* Debug configuration for PBXNativeTarget "timelyUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timelyUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = timely;
+			};
+			name = Debug;
+		};
+		7D2BE04B306AF34700716A8A /* Release configuration for PBXNativeTarget "timelyUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timelyUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = timely;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7D2BE04D306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely Watch AppTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely-Watch-AppTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/timely Watch App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/timely Watch App";
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		7D2BE04E306AF34700716A8A /* Release configuration for PBXNativeTarget "timely Watch AppTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely-Watch-AppTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/timely Watch App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/timely Watch App";
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		7D2BE050306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely Watch AppUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely-Watch-AppUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = "timely Watch App";
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		7D2BE051306AF34700716A8A /* Release configuration for PBXNativeTarget "timely Watch AppUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "les-5-fantastiques.timely-Watch-AppUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = "timely Watch App";
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7D2BDFF8306AF34200716A8A /* Build configuration list for PBXProject "timely" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE03D306AF34700716A8A /* Debug configuration for PBXProject "timely" */,
+				7D2BE03E306AF34700716A8A /* Release configuration for PBXProject "timely" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7D2BE03F306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE040306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely Watch App" */,
+				7D2BE041306AF34700716A8A /* Release configuration for PBXNativeTarget "timely Watch App" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7D2BE043306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE044306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely" */,
+				7D2BE045306AF34700716A8A /* Release configuration for PBXNativeTarget "timely" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7D2BE046306AF34700716A8A /* Build configuration list for PBXNativeTarget "timelyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE047306AF34700716A8A /* Debug configuration for PBXNativeTarget "timelyTests" */,
+				7D2BE048306AF34700716A8A /* Release configuration for PBXNativeTarget "timelyTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7D2BE049306AF34700716A8A /* Build configuration list for PBXNativeTarget "timelyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE04A306AF34700716A8A /* Debug configuration for PBXNativeTarget "timelyUITests" */,
+				7D2BE04B306AF34700716A8A /* Release configuration for PBXNativeTarget "timelyUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7D2BE04C306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely Watch AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE04D306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely Watch AppTests" */,
+				7D2BE04E306AF34700716A8A /* Release configuration for PBXNativeTarget "timely Watch AppTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7D2BE04F306AF34700716A8A /* Build configuration list for PBXNativeTarget "timely Watch AppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D2BE050306AF34700716A8A /* Debug configuration for PBXNativeTarget "timely Watch AppUITests" */,
+				7D2BE051306AF34700716A8A /* Release configuration for PBXNativeTarget "timely Watch AppUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7D2BDFF5306AF34200716A8A /* Project object */;
+	validationLevel = 1;
+}
