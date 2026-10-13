@@ -9,11 +9,19 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        ZStack {
+            Color.black.ignoresSafeArea()
+            
+            Circle()
+                .fill()
+                .padding(8)
+            
+            
+            Image(systemName: "cross.case.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(.white)
+                .padding(45)
         }
         .padding()
     }
@@ -21,4 +29,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+    
 }
