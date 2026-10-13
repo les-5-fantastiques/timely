@@ -1,3 +1,5 @@
+// xcode: set sdk=iOS
+
 //
 //  ContentView.swift
 //  timely
@@ -8,17 +10,32 @@
 import SwiftUI
 
 struct ContentView: View {
+    @AppStorage("hasFinishedOnboarding") private var hasFinishedOnboarding = false
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        TabView {
+            Tab("Today", systemImage: "calendar") {
+                TodayView()
+            }
+            Tab("Icons", systemImage: "square.grid.3x3.fill") {
+                IconsView()
+            }
+            Tab("Settings", systemImage: "gearshape.fill") {
+                SettingsView()
+            }
         }
-        .padding()
+        .fullScreenCover(isPresented: Binding(
+            get: { !hasFinishedOnboarding },
+            set: { hasFinishedOnboarding = !$0 }
+        )) {
+            OnboardingView {
+                hasFinishedOnboarding = true
+            }
+        }
     }
 }
 
 #Preview {
     ContentView()
+        .environment(TimelyStore.mock())
 }
