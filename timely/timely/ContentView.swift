@@ -1,10 +1,6 @@
-// xcode: set sdk=iOS
-
 //
 //  ContentView.swift
 //  timely
-//
-//  
 //
 
 import SwiftUI
