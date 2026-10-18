@@ -46,6 +46,8 @@ final class TimelyStore {
 
     private(set) var voiceMode: VoiceMode = .onTap
     private(set) var voiceSpeed: VoiceSpeed = .moderate
+    /// `AVSpeechSynthesisVoice.identifier` the parents picked, or `nil` to use the most natural voice installed.
+    private(set) var voiceIdentifier: String?
     private(set) var vibrationEnabled = true
     /// Minutes before an event when the watch reminds her.
     private(set) var leadTimeMinutes = 10
@@ -146,6 +148,52 @@ final class TimelyStore {
         rebuildEvents()
     }
 
+    /// Adds, changes or removes (empty text) the details read on the 2nd tap.
+    /// They are the event's Notes, so they're saved in the Calendar too.
+    func setDetails(_ text: String, forEventID id: TimelyEvent.ID) throws {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let details = trimmed.isEmpty ? nil : trimmed
+
+        if let eventStore {
+            guard let calendarEvent = calendarEvent(withID: id, in: eventStore) else {
+                throw DetailsError.eventNotFound
+            }
+            guard calendarEvent.calendar?.allowsContentModifications == true else {
+                throw DetailsError.readOnlyCalendar
+            }
+            calendarEvent.notes = details
+            try eventStore.save(calendarEvent, span: .thisEvent, commit: true)
+        }
+
+        // Updates the screen and the watch right away; the Calendar change notification reloads it again.
+        guard let index = sourceEvents.firstIndex(where: { $0.id == id }) else { return }
+        sourceEvents[index] = sourceEvents[index].withDetails(details)
+        rebuildEvents()
+    }
+
+    /// Finds the Calendar event of `selectedDate` behind a `TimelyEvent` id
+    /// (repeating events have one id per occurrence).
+    private func calendarEvent(withID id: TimelyEvent.ID, in eventStore: EKEventStore) -> EKEvent? {
+        let dayStart = selectedDate
+        let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        let predicate = eventStore.predicateForEvents(withStart: dayStart, end: dayEnd, calendars: nil)
+        return eventStore.events(matching: predicate).first { TimelyEvent(calendarEvent: $0).id == id }
+    }
+
+    enum DetailsError: LocalizedError {
+        case eventNotFound
+        case readOnlyCalendar
+
+        var errorDescription: String? {
+            switch self {
+            case .eventNotFound:
+                String(localized: "This event isn't in the Calendar anymore.")
+            case .readOnlyCalendar:
+                String(localized: "This event's calendar can't be changed, so its details can't be edited here.")
+            }
+        }
+    }
+
     /// The icon comes from, in order: the parents' choice for this event,
     /// the icon already on the event, then the first rule whose word is in the event.
     private func rebuildEvents() {
@@ -161,6 +209,7 @@ final class TimelyStore {
                 return event
             }
             .sorted { $0.start < $1.start }
+        sendTodayToWatch()
     }
 
     private func matchingRule(for event: TimelyEvent) -> IconRule? {
@@ -225,28 +274,92 @@ final class TimelyStore {
         voiceSpeed = speed
     }
 
+    func setVoice(identifier: String?) {
+        voiceIdentifier = identifier
+    }
+
     func setVibrationEnabled(_ enabled: Bool) {
         vibrationEnabled = enabled
     }
 
     func setLeadTime(minutes: Int) {
         leadTimeMinutes = minutes
+        sendTodayToWatch()
     }
 
     // MARK: Watch
 
     func syncNow() async {
         isSyncing = true
-        // Real store: send events + rules over WatchConnectivity.
+        sendTodayToWatch(force: true)
+        // Keeps the spinner visible long enough for the parents to see something happened.
         try? await Task.sleep(for: .seconds(1))
-        lastSync = .now
         isSyncing = false
+    }
+
+    /// The watch only reminds about today, so other days the parents look at aren't sent.
+    /// Previews (mock store) never send unless asked.
+    private func sendTodayToWatch(force: Bool = false) {
+        guard force || eventStore != nil else { return }
+        guard Calendar.current.isDateInToday(selectedDate) else { return }
+        do {
+            try WatchSync.shared.send(events: events, leadTimeMinutes: leadTimeMinutes)
+            lastSync = .now
+        } catch {
+            // No paired watch, or the watch app isn't installed yet: try again on the next change.
+        }
+    }
+
+    // MARK: Testing
+
+    /// Adds a few events to the Calendar, starting soon, so the watch reminders can be tried right away.
+    /// Each one uses a word from the icon rules, except "Mr. Ali" which has no icon yet.
+    func addTestEvents() throws {
+        guard let eventStore, calendarAccess == .granted else { return }
+        guard let calendar = eventStore.defaultCalendarForNewEvents else { return }
+
+        let samples: [(minutes: Int, title: String, location: String?, notes: String?)] = [
+            (12, "Soccer game", "Gatineau park", "Everybody's wearing pink."),
+            (15, "Math class", "Room 12", nil),
+            (20, "Dentist", "Dr. Roy", "Bring your retainer."),
+            (25, "Homework", nil, "Math page 12."),
+            (30, "Mr. Ali", "Office", "He has your book.")
+        ]
+        // Whole minutes, so the reminder time lines up with the watch face's minute ticks.
+        let base = Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now
+        for sample in samples {
+            let event = EKEvent(eventStore: eventStore)
+            event.calendar = calendar
+            event.title = sample.title
+            event.location = sample.location
+            event.notes = sample.notes
+            event.startDate = base.addingTimeInterval(Double(sample.minutes) * 60)
+            event.endDate = event.startDate.addingTimeInterval(30 * 60)
+            try eventStore.save(event, span: .thisEvent, commit: false)
+        }
+        try eventStore.commit()
+        showDate(.now)
     }
 }
 
 // MARK: - Calendar → TimelyEvent
 
 extension TimelyEvent {
+    /// Returns a copy of the event with new details (or none).
+    func withDetails(_ details: String?) -> TimelyEvent {
+        TimelyEvent(
+            id: id,
+            start: start,
+            end: end,
+            label: label,
+            location: location,
+            extraText: details,
+            colorHex: colorHex,
+            symbolName: symbolName,
+            imageFileName: imageFileName
+        )
+    }
+
     /// Builds an event without an icon; rules and the parents' choices add it later.
     init(calendarEvent event: EKEvent) {
         // Each occurrence of a repeating event gets its own id so its icon can differ.

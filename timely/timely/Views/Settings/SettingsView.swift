@@ -3,11 +3,13 @@
 //  timely
 //
 
+import AVFoundation
 import SwiftUI
 
 struct SettingsView: View {
     @Environment(TimelyStore.self) private var store
     @State private var speech = SpeechPreview()
+    @State private var testEventsMessage: String?
 
     private let leadTimes = [5, 10, 15, 30]
 
@@ -69,10 +71,17 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
             .card()
+
+            voicePicker
+            personalVoiceCard
         }
 
         Button {
-            speech.play(String(localized: "Soccer game at 5 PM. Everybody's wearing pink."), speed: store.voiceSpeed)
+            speech.play(
+                String(localized: "Soccer game at 5 PM. Everybody's wearing pink."),
+                speed: store.voiceSpeed,
+                voiceIdentifier: store.voiceIdentifier
+            )
         } label: {
             Label("Play an example", systemImage: "play.fill")
         }
@@ -97,6 +106,71 @@ struct SettingsView: View {
         }
         .tint(Palette.green.color)
         .card()
+    }
+
+    private var voicePicker: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Whose voice")
+                .font(.headline)
+            Picker("Whose voice", selection: Binding(
+                get: { store.voiceIdentifier },
+                set: { store.setVoice(identifier: $0) }
+            )) {
+                Text("Most natural").tag(String?.none)
+                if !speech.personalVoices.isEmpty {
+                    Section("My voice") {
+                        ForEach(speech.personalVoices, id: \.identifier) { voice in
+                            Text(voice.name).tag(Optional(voice.identifier))
+                        }
+                    }
+                }
+                Section("Voices") {
+                    ForEach(speech.voices, id: \.identifier) { voice in
+                        Text(voice.displayName).tag(Optional(voice.identifier))
+                    }
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    /// Personal Voice: the parents record themselves once in iOS Settings,
+    /// then the reminders are read in their own voice.
+    @ViewBuilder
+    private var personalVoiceCard: some View {
+        switch speech.personalVoiceStatus {
+        case .notDetermined:
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Use your own voice", systemImage: "person.wave.2")
+                    .font(.headline)
+                Text("Reminders can be read in your voice. Record it once in Settings > Accessibility > Personal Voice, then allow Timely to use it.")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.secondaryText)
+                Button("Allow my Personal Voice") {
+                    Task { await speech.requestPersonalVoiceAccess() }
+                }
+                .buttonStyle(FilledButtonStyle())
+            }
+            .card()
+        case .authorized where speech.personalVoices.isEmpty:
+            personalVoiceHint("No Personal Voice yet. Create one in Settings > Accessibility > Personal Voice and it will appear in the list above.")
+        case .denied:
+            personalVoiceHint("To use your own voice, turn on Timely in Settings > Accessibility > Personal Voice.")
+        default:
+            EmptyView()
+        }
+    }
+
+    private func personalVoiceHint(_ text: LocalizedStringKey) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "person.wave.2")
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
     }
 
     // MARK: Reminder
@@ -154,7 +228,43 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity)
         }
         .card()
+
+        #if DEBUG
+        testingCard
+        #endif
     }
+
+    #if DEBUG
+    /// Only in test builds: fills today's Calendar so the watch reminders can be tried right away.
+    private var testingCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Testing", systemImage: "hammer")
+                .font(.headline)
+            Text("Adds 5 events to your Calendar, starting in 12 minutes. The watch reminds her \(store.leadTimeMinutes) min before each one.")
+                .font(.subheadline)
+                .foregroundStyle(Palette.secondaryText)
+            Button {
+                do {
+                    try store.addTestEvents()
+                    testEventsMessage = String(localized: "Added. They're on the Today tab and on the watch.")
+                } catch {
+                    testEventsMessage = error.localizedDescription
+                }
+            } label: {
+                Label("Add test events", systemImage: "calendar.badge.plus")
+            }
+            .buttonStyle(FilledButtonStyle(color: .black))
+            .disabled(store.calendarAccess != .granted)
+
+            if let testEventsMessage {
+                Text(testEventsMessage)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+            }
+        }
+        .card()
+    }
+    #endif
 }
 
 private struct SectionTitle: View {
