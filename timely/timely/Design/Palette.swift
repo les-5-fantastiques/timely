@@ -113,7 +113,8 @@ enum IconCatalog {
     }
 
     static func name(forSymbol symbol: String) -> String {
-        choice(forSymbol: symbol)?.name ?? ""
+        // Automatic icons may use symbols outside the presets: they take their category's name.
+        choice(forSymbol: symbol)?.name ?? AutoIcons.category(forSymbol: symbol)?.name ?? ""
     }
 }
 

@@ -9,6 +9,11 @@ import SwiftUI
 
 @main
 struct timely_Watch_AppApp: App {
+    init() {
+        // Early, so a notification tapped while the app was closed reaches it.
+        ReminderNotifications.shared.activate()
+    }
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
@@ -18,5 +23,11 @@ struct timely_Watch_AppApp: App {
             ContentView()
             #endif
         }
+
+        // The big-icon screen of the reminder notification.
+        WKNotificationScene(
+            controller: ReminderNotificationController.self,
+            category: ReminderNotifications.categoryIdentifier
+        )
     }
 }

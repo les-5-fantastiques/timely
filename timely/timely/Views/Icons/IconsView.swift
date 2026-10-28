@@ -42,6 +42,14 @@ struct IconsView: View {
                     }
                     .buttonStyle(OutlinedButtonStyle())
 
+                    // The built-in icons used when none of the rules above fits.
+                    NavigationLink {
+                        AutoIconsView()
+                    } label: {
+                        Label("Automatic icons", systemImage: "wand.and.stars")
+                    }
+                    .buttonStyle(OutlinedButtonStyle())
+
                     // Sends the rules to the watch.
                     Button {
                         Task {

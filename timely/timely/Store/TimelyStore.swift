@@ -195,7 +195,8 @@ final class TimelyStore {
     }
 
     /// The icon comes from, in order: the parents' choice for this event,
-    /// the icon already on the event, then the first rule whose word is in the event.
+    /// the icon already on the event, the first rule whose word is in the event,
+    /// then the closest built-in automatic icon (`AutoIcons`).
     private func rebuildEvents() {
         events = sourceEvents
             .filter { Calendar.current.isDate($0.start, inSameDayAs: selectedDate) }
@@ -203,8 +204,12 @@ final class TimelyStore {
                 if let override = iconOverrides[event.id] {
                     return event.withIcon(override)
                 }
-                if !event.hasIcon, let rule = matchingRule(for: event) {
+                guard !event.hasIcon else { return event }
+                if let rule = matchingRule(for: event) {
                     return event.withIcon(rule.icon)
+                }
+                if let automatic = AutoIcons.icon(forLabel: event.label, location: event.location, notes: event.extraText) {
+                    return event.withIcon(automatic)
                 }
                 return event
             }
