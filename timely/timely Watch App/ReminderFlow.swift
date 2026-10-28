@@ -48,6 +48,8 @@ final class ReminderFlow: NSObject {
     func update(reminders: [WatchReminder], leadTimeMinutes: Int) {
         self.reminders = reminders.sorted { $0.start < $1.start }
         self.leadTimeMinutes = leadTimeMinutes
+        // So the new reminders also pop up while the app is closed.
+        ReminderNotifications.shared.schedule(reminders: self.reminders, leadTimeMinutes: leadTimeMinutes)
         checkForDueReminder(at: .now)
     }
 
@@ -91,6 +93,12 @@ final class ReminderFlow: NSObject {
         shownIDs.insert(reminder.id)
         step = .alert(reminder)
         vibrateForOneSecond()
+    }
+
+    /// Shows a reminder that arrived as a notification, unless the app already showed it.
+    func presentIfNew(_ reminder: WatchReminder) {
+        guard step == .idle, !shownIDs.contains(reminder.id) else { return }
+        present(reminder)
     }
 
     /// One tap moves to the next level; the last tap stops and goes back to the face,
