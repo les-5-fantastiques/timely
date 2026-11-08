@@ -128,42 +128,44 @@ private struct AlertView: View {
     }
 }
 
-/// Icon + 2 words + time, shared by the watch face, the alert and the speaking screens.
-/// The icon takes the top 70% of the screen, the words and the time sit low in the last 30%.
+/// Icon on top, then the 2 words one per line, then the time. Shared by the
+/// watch face, the alert and the speaking screens.
+///
+/// Every size is a share of the screen height, so the same layout fits from the
+/// smallest watch (about 197 pt tall) to the largest (about 257 pt):
+/// icon 55%, each word line about 14%, the time about 9%, plus small margins.
 private struct ReminderCardView: View {
     let reminder: WatchReminder
 
     var body: some View {
         GeometryReader { geometry in
-            let iconHeight = geometry.size.height * 0.7
+            let height = geometry.size.height
             VStack(spacing: 0) {
-                // The icon is a bit smaller than its 70% slot, so it keeps clear
-                // of the system clock above and the words below.
-                ReminderIconView(reminder: reminder, size: geometry.size.height * 0.6)
-                    .padding(.top, 8)
-                    .frame(height: iconHeight)
+                ReminderIconView(reminder: reminder, size: height * 0.55)
+                    // Clear of the system clock in the top corner.
+                    .padding(.top, height * 0.04)
 
-                // Size order: icon first, then the 2 words, then the time.
-                VStack(spacing: 0) {
-                    // The words may wrap to two lines and shrink a little before being cut.
-                    Text(reminder.shortTitle)
-                        .font(.system(size: 27, weight: .heavy, design: .rounded))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.6)
-                        .foregroundStyle(.white)
-                    Text(reminder.timeText)
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
+                Spacer(minLength: 0)
+
+                // Size order: icon first, then the words, then the time.
+                ForEach(Array(reminder.titleWords.enumerated()), id: \.offset) { _, word in
+                    Text(word)
+                        .font(.system(size: height * 0.115, weight: .heavy, design: .rounded))
+                        // A long word shrinks instead of being cut.
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.5)
                         .foregroundStyle(.white)
                 }
-                // Low on the screen, in the 30% under the icon.
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.horizontal, 6)
-                .padding(.bottom, 4)
+                Text(reminder.timeText)
+                    .font(.system(size: height * 0.075, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(.white)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 8)
+            .padding(.bottom, height * 0.02)
         }
     }
 }
@@ -189,8 +191,14 @@ private struct SpeakingView: View {
             }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Speaking"))
-        .accessibilityHint(Text(level == 0 && reminder.detailsSpeech != nil ? "Tap to hear the details" : "Tap to stop"))
+        .accessibilityHint(Text(speakingHint))
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// Matches what the next tap does (see `ReminderFlow.tap`).
+    private var speakingHint: String {
+        if reminder.detailsSpeech == nil { return String(localized: "Tap to hear it again") }
+        return level == 0 ? String(localized: "Tap to hear the details") : String(localized: "Tap to stop")
     }
 }
 

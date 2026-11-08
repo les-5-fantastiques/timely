@@ -39,7 +39,16 @@ struct AutoIconsTests {
         ("Mr. Ali", "person.fill"),
         ("Mme Tremblay", "person.fill"),
         ("Dr. Roy", "cross.case"),
-        ("Meeting", "briefcase")
+        ("Meeting", "briefcase"),
+        // A specific word beats a general one ("practice", "class", "appointment"…).
+        ("Soccer practice", "soccerball"),
+        ("Golf lesson", "figure.golf"),
+        ("Art class", "paintpalette"),
+        ("Math class", "pencil.and.ruler"),
+        ("Dentist appointment", "mouth"),
+        ("Doctor appointment", "cross.case"),
+        ("Pizza party", "party.popper"),
+        ("Game night", "puzzlepiece")
     ])
     func titlePicksClosestSymbol(title: String, symbol: String) {
         let icon = AutoIcons.icon(forLabel: title, location: nil, notes: nil)
@@ -66,5 +75,56 @@ struct AutoIconsTests {
     @Test func placeIsUsedWhenTitleHasNoWord() {
         let icon = AutoIcons.icon(forLabel: "Ali", location: "Hospital", notes: nil)
         #expect(icon == .symbol(name: "cross.case", colorHex: Palette.magenta.hex))
+    }
+
+    /// Short and easy to scan: no keyword twice, none longer than 2 words.
+    @Test func keywordsAreUniqueAndShort() {
+        let keywords = AutoIcons.all.flatMap(\.allKeywords)
+        #expect(Set(keywords).count == keywords.count)
+        #expect(keywords.allSatisfy { $0.split(separator: " ").count <= 2 })
+        #expect(AutoIcons.generalKeywords.isSubset(of: Set(keywords)))
+    }
+}
+
+@MainActor
+struct IconChoiceTests {
+    private func event(_ id: String, _ title: String) -> TimelyEvent {
+        TimelyEvent(id: id, start: .now, end: .now.addingTimeInterval(1800), label: title,
+                    location: nil, extraText: nil, colorHex: TimelyEvent.noIconColorHex,
+                    symbolName: nil, imageFileName: nil)
+    }
+
+    private func icon(of id: String, in store: TimelyStore) -> IconSource? {
+        store.events.first { $0.id == id }?.iconSource
+    }
+
+    @Test func pickedIconAppliesToSameTitle() {
+        let store = TimelyStore(events: [event("a", "École"), event("b", "ecole "), event("c", "Piano")],
+                                rules: [], calendarAccess: .granted)
+        let star = IconSource.symbol(name: "star", colorHex: Palette.red.hex)
+        store.setIcon(star, forEventID: "a")
+        #expect(icon(of: "a", in: store) == star)
+        #expect(icon(of: "b", in: store) == star)
+        #expect(icon(of: "c", in: store) != star)
+    }
+
+    @Test func iconPickedForTheEventBeatsTheTitleChoice() {
+        let store = TimelyStore(events: [event("a", "Piano"), event("b", "Piano")],
+                                rules: [], calendarAccess: .granted)
+        let star = IconSource.symbol(name: "star", colorHex: Palette.red.hex)
+        let moon = IconSource.symbol(name: "moon", colorHex: Palette.cyan.hex)
+        store.setIcon(star, forEventID: "a")
+        store.setIcon(moon, forEventID: "b")
+        #expect(icon(of: "a", in: store) == star)
+        #expect(icon(of: "b", in: store) == moon)
+    }
+
+    @Test func rulesMatchWholeWordsWithPlurals() {
+        let paint = IconSource.symbol(name: "paintbrush", colorHex: Palette.orange.hex)
+        let rule = IconRule(name: "Art", keywords: ["art"], icon: paint)
+        let store = TimelyStore(events: [event("party", "Pizza party"), event("arts", "Arts and crafts")],
+                                rules: [rule], calendarAccess: .granted)
+        #expect(icon(of: "party", in: store) != paint)
+        #expect(icon(of: "arts", in: store) == paint)
     }
 }
