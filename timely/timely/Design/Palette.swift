@@ -27,8 +27,14 @@ enum Palette {
 
     static let all: [PaletteColor] = [green, cyan, magenta, yellow, orange, purple, red]
 
+    static func isInPalette(_ hex: String) -> Bool {
+        all.contains { $0.hex.caseInsensitiveCompare(hex) == .orderedSame }
+    }
+
+    /// Any color outside the palette was picked on the color wheel.
     static func name(forHex hex: String) -> String {
-        all.first { $0.hex.caseInsensitiveCompare(hex) == .orderedSame }?.name ?? ""
+        all.first { $0.hex.caseInsensitiveCompare(hex) == .orderedSame }?.name
+            ?? String(localized: "Custom color")
     }
 
     /// Blue used for blue text, icons and selection outlines.

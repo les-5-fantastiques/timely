@@ -7,6 +7,7 @@
 //  Tap 1 → reads the title and time. Tap 2 → reads the parents' details.
 //  Tap again → stops and goes back to the watch face, which shows the event
 //  happening now (or the next one when nothing is happening).
+//  With no details, every tap after the first reads the title again, in a loop.
 //
 
 import AVFoundation
@@ -60,7 +61,7 @@ final class ReminderFlow: NSObject {
 
     /// Called every minute by the watch face: shows the reminder whose time has come.
     func checkForDueReminder(at date: Date) {
-        guard step == .idle else { return }
+        guard canShowNewReminder else { return }
         let due = reminders.first { !shownIDs.contains($0.id) && isReminderTime(for: $0, at: date) }
         if let due { present(due) }
     }
@@ -97,12 +98,22 @@ final class ReminderFlow: NSObject {
 
     /// Shows a reminder that arrived as a notification, unless the app already showed it.
     func presentIfNew(_ reminder: WatchReminder) {
-        guard step == .idle, !shownIDs.contains(reminder.id) else { return }
+        guard canShowNewReminder, !shownIDs.contains(reminder.id) else { return }
         present(reminder)
     }
 
+    /// A new reminder may replace the face, or a reading that has finished:
+    /// a reminder without details loops on its title, so it never goes back to the face by itself.
+    private var canShowNewReminder: Bool {
+        switch step {
+        case .idle: true
+        case .alert: false
+        case .speakingTitle, .speakingDetails: !isSpeaking
+        }
+    }
+
     /// One tap moves to the next level; the last tap stops and goes back to the face,
-    /// which shows the current event again.
+    /// which shows the current event again. Without details, the title is read again each time.
     func tap(at date: Date = .now) {
         switch step {
         case .idle:
@@ -119,7 +130,7 @@ final class ReminderFlow: NSObject {
                 step = .speakingDetails(reminder)
                 speak(details)
             } else {
-                dismiss()
+                speak(reminder.titleSpeech)
             }
         case .speakingDetails:
             dismiss()

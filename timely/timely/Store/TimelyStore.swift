@@ -63,8 +63,11 @@ final class TimelyStore {
     /// Icons the parents picked for one specific event. A `nil` value means
     /// "no icon on purpose", so it is kept apart from "no override".
     private var iconOverrides: [TimelyEvent.ID: IconSource?] = [:]
+    /// The last icon picked for each title (see `titleKey`), applied to every
+    /// event with that title, including future occurrences of repeating events.
+    private var titleIcons: [String: IconSource?] = [:]
 
-    /// Mock store with fixed events (previews).
+    /// Mock store with fixed events (previews). Nothing is saved.
     init(events: [TimelyEvent], rules: [IconRule], calendarAccess: CalendarAccess) {
         self.eventStore = nil
         self.sourceEvents = events
@@ -73,11 +76,15 @@ final class TimelyStore {
         rebuildEvents()
     }
 
-    /// Store that reads the real Calendar.
+    /// Store that reads the real Calendar. The parents' rules and icon choices
+    /// saved on the device replace `rules` when there are any.
     init(eventStore: EKEventStore, rules: [IconRule]) {
         self.eventStore = eventStore
         self.sourceEvents = []
-        self.rules = rules
+        let saved = SavedIcons.load()
+        self.rules = saved?.rules ?? rules
+        self.titleIcons = saved?.titleIcons ?? [:]
+        self.iconOverrides = saved?.eventIcons ?? [:]
         self.calendarAccess = Self.currentCalendarAccess()
         reloadFromCalendar()
         observeCalendarChanges()
@@ -142,67 +149,34 @@ final class TimelyStore {
 
     // MARK: Events
 
-    /// Changes the icon of one specific event (not the rule).
+    /// Changes the icon of one event, and of every other event with the same title.
     func setIcon(_ icon: IconSource?, forEventID id: TimelyEvent.ID) {
         iconOverrides[id] = .some(icon)
+        if let event = sourceEvents.first(where: { $0.id == id }) {
+            titleIcons[Self.titleKey(event.label)] = .some(icon)
+        }
+        saveIcons()
         rebuildEvents()
     }
 
-    /// Adds, changes or removes (empty text) the details read on the 2nd tap.
-    /// They are the event's Notes, so they're saved in the Calendar too.
-    func setDetails(_ text: String, forEventID id: TimelyEvent.ID) throws {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let details = trimmed.isEmpty ? nil : trimmed
-
-        if let eventStore {
-            guard let calendarEvent = calendarEvent(withID: id, in: eventStore) else {
-                throw DetailsError.eventNotFound
-            }
-            guard calendarEvent.calendar?.allowsContentModifications == true else {
-                throw DetailsError.readOnlyCalendar
-            }
-            calendarEvent.notes = details
-            try eventStore.save(calendarEvent, span: .thisEvent, commit: true)
-        }
-
-        // Updates the screen and the watch right away; the Calendar change notification reloads it again.
-        guard let index = sourceEvents.firstIndex(where: { $0.id == id }) else { return }
-        sourceEvents[index] = sourceEvents[index].withDetails(details)
-        rebuildEvents()
-    }
-
-    /// Finds the Calendar event of `selectedDate` behind a `TimelyEvent` id
-    /// (repeating events have one id per occurrence).
-    private func calendarEvent(withID id: TimelyEvent.ID, in eventStore: EKEventStore) -> EKEvent? {
-        let dayStart = selectedDate
-        let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
-        let predicate = eventStore.predicateForEvents(withStart: dayStart, end: dayEnd, calendars: nil)
-        return eventStore.events(matching: predicate).first { TimelyEvent(calendarEvent: $0).id == id }
-    }
-
-    enum DetailsError: LocalizedError {
-        case eventNotFound
-        case readOnlyCalendar
-
-        var errorDescription: String? {
-            switch self {
-            case .eventNotFound:
-                String(localized: "This event isn't in the Calendar anymore.")
-            case .readOnlyCalendar:
-                String(localized: "This event's calendar can't be changed, so its details can't be edited here.")
-            }
-        }
+    /// Same title, ignoring case, accents and surrounding spaces: "École" and "ecole " match.
+    private static func titleKey(_ title: String) -> String {
+        AutoIcons.normalize(title).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The icon comes from, in order: the parents' choice for this event,
-    /// the icon already on the event, the first rule whose word is in the event,
-    /// then the closest built-in automatic icon (`AutoIcons`).
+    /// their choice for an event with the same title, the icon already on the
+    /// event, the first rule whose word is in the event, then the closest
+    /// built-in automatic icon (`AutoIcons`).
     private func rebuildEvents() {
         events = sourceEvents
             .filter { Calendar.current.isDate($0.start, inSameDayAs: selectedDate) }
             .map { event in
                 if let override = iconOverrides[event.id] {
                     return event.withIcon(override)
+                }
+                if let titleIcon = titleIcons[Self.titleKey(event.label)] {
+                    return event.withIcon(titleIcon)
                 }
                 guard !event.hasIcon else { return event }
                 if let rule = matchingRule(for: event) {
@@ -218,14 +192,15 @@ final class TimelyStore {
     }
 
     private func matchingRule(for event: TimelyEvent) -> IconRule? {
-        let text = [event.label, event.location, event.extraText]
-            .compactMap { $0 }
-            .joined(separator: " ")
-        // "ecole" matches "École", "Soccer" matches "soccer".
+        let text = AutoIcons.normalize(
+            [event.label, event.location, event.extraText]
+                .compactMap { $0 }
+                .joined(separator: " ")
+        )
+        // Whole words with plurals, like AutoIcons: "ecole" matches "École",
+        // "game" matches "Games", "art" doesn't match "party".
         return rules.first { rule in
-            rule.keywords.contains { keyword in
-                text.range(of: keyword, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
+            rule.keywords.contains { AutoIcons.contains(text, keyword: $0) }
         }
     }
 
@@ -233,18 +208,49 @@ final class TimelyStore {
 
     func addRule(_ rule: IconRule) {
         rules.append(rule)
+        saveIcons()
         rebuildEvents()
     }
 
     func updateRule(_ rule: IconRule) {
         guard let index = rules.firstIndex(where: { $0.id == rule.id }) else { return }
         rules[index] = rule
+        saveIcons()
         rebuildEvents()
     }
 
     func deleteRule(_ rule: IconRule) {
         rules.removeAll { $0.id == rule.id }
+        saveIcons()
         rebuildEvents()
+    }
+
+    // MARK: Saving
+
+    /// The rules and the icons the parents picked, kept on the device across launches.
+    private struct SavedIcons: Codable {
+        var rules: [IconRule]
+        var titleIcons: [String: IconSource?]
+        var eventIcons: [TimelyEvent.ID: IconSource?]
+
+        static let url = URL.applicationSupportDirectory.appending(path: "IconChoices.json")
+
+        static func load() -> SavedIcons? {
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return try? JSONDecoder().decode(SavedIcons.self, from: data)
+        }
+    }
+
+    /// Previews (mock store) never save.
+    private func saveIcons() {
+        guard eventStore != nil else { return }
+        let saved = SavedIcons(rules: rules, titleIcons: titleIcons, eventIcons: iconOverrides)
+        do {
+            try FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+            try JSONEncoder().encode(saved).write(to: SavedIcons.url, options: .atomic)
+        } catch {
+            // Not saved this time; the next change tries again.
+        }
     }
 
     // MARK: Photos
@@ -317,8 +323,9 @@ final class TimelyStore {
 
     // MARK: Testing
 
+    #if DEBUG
     /// Adds a few events to the Calendar, starting soon, so the watch reminders can be tried right away.
-    /// Each one uses a word from the icon rules, except "Mr. Ali" which has no icon yet.
+    /// The only place the app writes to the Calendar, and only in Debug builds.
     func addTestEvents() throws {
         guard let eventStore, calendarAccess == .granted else { return }
         guard let calendar = eventStore.defaultCalendarForNewEvents else { return }
@@ -345,26 +352,12 @@ final class TimelyStore {
         try eventStore.commit()
         showDate(.now)
     }
+    #endif
 }
 
 // MARK: - Calendar → TimelyEvent
 
 extension TimelyEvent {
-    /// Returns a copy of the event with new details (or none).
-    func withDetails(_ details: String?) -> TimelyEvent {
-        TimelyEvent(
-            id: id,
-            start: start,
-            end: end,
-            label: label,
-            location: location,
-            extraText: details,
-            colorHex: colorHex,
-            symbolName: symbolName,
-            imageFileName: imageFileName
-        )
-    }
-
     /// Builds an event without an icon; rules and the parents' choices add it later.
     init(calendarEvent event: EKEvent) {
         // Each occurrence of a repeating event gets its own id so its icon can differ.
@@ -398,7 +391,7 @@ extension TimelyStore {
         TimelyStore(events: mockEvents, rules: mockRules, calendarAccess: calendarAccess)
     }
 
-    /// Reads the real Calendar. Rules start from the default set until they are saved.
+    /// Reads the real Calendar. Rules start from the default set until the parents change them.
     static func live() -> TimelyStore {
         TimelyStore(eventStore: EKEventStore(), rules: mockRules)
     }

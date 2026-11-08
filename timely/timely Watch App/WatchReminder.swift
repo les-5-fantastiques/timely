@@ -23,7 +23,12 @@ struct WatchReminder: Codable, Identifiable, Equatable {
 extension WatchReminder {
     /// At most two words, so the title stays big and readable on the screen.
     var shortTitle: String {
-        label.split(whereSeparator: \.isWhitespace).prefix(2).joined(separator: " ")
+        titleWords.joined(separator: " ")
+    }
+
+    /// The (at most) two words of the title, shown one per line on the watch.
+    var titleWords: [String] {
+        label.split(whereSeparator: \.isWhitespace).prefix(2).map(String.init)
     }
 
     var timeText: String {
