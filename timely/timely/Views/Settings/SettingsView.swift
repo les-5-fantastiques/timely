@@ -194,6 +194,25 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
         }
         .card()
+
+        Text("Tap and hold on the watch")
+            .font(.headline)
+            .padding(.top, 4)
+        Text("A tap reads the event, the next tap the details, the next one starts over.")
+            .font(.subheadline)
+            .foregroundStyle(Palette.secondaryText)
+
+        VoiceModeOption(
+            title: "While holding",
+            detail: "Repeats the details while her finger stays on the watch, stops when she lets go.",
+            isSelected: store.holdMode == .whileHolding
+        ) { store.setHoldMode(.whileHolding) }
+
+        VoiceModeOption(
+            title: "Read everything",
+            detail: "Reads the event and the details to the end, even after she lets go.",
+            isSelected: store.holdMode == .readAll
+        ) { store.setHoldMode(.readAll) }
     }
 
     // MARK: Watch

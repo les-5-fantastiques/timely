@@ -28,11 +28,12 @@ final class WatchSync: NSObject {
         WCSession.isSupported() && WCSession.default.isPaired && WCSession.default.isWatchAppInstalled
     }
 
-    func send(events: [TimelyEvent], leadTimeMinutes: Int) throws {
+    func send(events: [TimelyEvent], leadTimeMinutes: Int, holdMode: String) throws {
         guard WCSession.isSupported() else { return }
         let context: [String: Any] = [
             "events": try JSONEncoder().encode(events),
             "leadTimeMinutes": leadTimeMinutes,
+            "holdMode": holdMode,
             // The system skips a context equal to the last one; the date makes each sync count.
             "sentAt": Date.now
         ]
@@ -41,6 +42,31 @@ final class WatchSync: NSObject {
             return
         }
         try WCSession.default.updateApplicationContext(context)
+    }
+
+    /// Photos already sent since the app launched, so each one goes only once.
+    private var sentPhotos: Set<String> = []
+
+    /// Sends the parents' photos the watch doesn't have yet (300×300 JPEGs, small).
+    /// File transfers continue in the background and only work on real devices,
+    /// not in the Simulator.
+    func sendPhotos(named fileNames: [String], from directory: URL) {
+        guard WCSession.isSupported(),
+              WCSession.default.activationState == .activated,
+              WCSession.default.isWatchAppInstalled
+        else { return }
+        let inFlight = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["fileName"] as? String })
+        for name in Set(fileNames) where !sentPhotos.contains(name) && !inFlight.contains(name) {
+            let url = directory.appending(path: name)
+            guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { continue }
+            WCSession.default.transferFile(url, metadata: ["fileName": name])
+            sentPhotos.insert(name)
+        }
+    }
+
+    /// A photo that failed to arrive is sent again with the next sync.
+    fileprivate func photoTransferFailed(_ fileName: String) {
+        sentPhotos.remove(fileName)
     }
 }
 
@@ -53,6 +79,11 @@ extension WatchSync: WCSessionDelegate {
                 self.pending = nil
             }
         }
+    }
+
+    nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard error != nil, let name = fileTransfer.file.metadata?["fileName"] as? String else { return }
+        Task { @MainActor in self.photoTransferFailed(name) }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

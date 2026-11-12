@@ -2,7 +2,7 @@
 
 Timely is an iPhone + Apple Watch app that shows a child their day as **big icons, two words, and a voice**.
 
-Parents keep using the regular iOS **Calendar**. Timely reads those events, gives each one an icon automatically (a colored symbol or a photo), and sends today's events to the watch. A few minutes before each event the watch vibrates and shows the icon, the event's name and its time. Tapping the watch reads the event out loud, and a second tap reads a sentence the parents wrote for it (e.g. *"Everybody's wearing pink."*).
+Parents keep using the regular iOS **Calendar**. Timely reads those events, gives each one an icon automatically (a colored symbol or a photo), and sends the upcoming events (and the parents' photos) to the watch. Five minutes before each event the watch vibrates and shows the icon and the event's name. Tapping the watch reads the event out loud, a second tap reads a sentence the parents wrote for it (e.g. *"Everybody's wearing pink."*), and tap and hold repeats it.
 
 The watch screen is built for someone who can't read well yet or needs a calm, predictable reminder. The whole screen is one button, there's very little text, and everything is drawn on pure black.
 
@@ -28,7 +28,7 @@ The watch screen is built for someone who can't read well yet or needs a calm, p
 ┌──────────────────┐      ┌───────────────────────────┐      ┌──────────────────────┐
 │  iOS Calendar    │      │      iPhone app           │      │   Apple Watch app    │
 │  (EventKit)      │─────▶│  TimelyStore              │─────▶│  PhoneSync           │
-│                  │ read │   • reads today's events  │  WC  │  ReminderFlow        │
+│                  │ read │   • reads the next 7 days │  WC  │  ReminderFlow        │
 │  title, place,   │ only │   • picks each icon       │      │   • reminder timing  │
 │  notes           │      │   • saves icon choices    │      │   • vibration        │
 └──────────────────┘      │  WatchSync                │      │   • text-to-speech   │
@@ -47,16 +47,19 @@ The watch screen is built for someone who can't read well yet or needs a calm, p
 
    Rules and automatic icons match **whole words, with plurals**, ignoring case and accents: `ecole` matches `École`, `game` matches `Games`, but `art` doesn't match `party`.
 4. **Today's events are sent to the watch** over WatchConnectivity whenever something changes (events, icons, rules, reminder lead time).
-5. **The watch reminds the child** `leadTimeMinutes` before each event (5 / 10 / 15 / 30 min, 10 by default).
+5. **The watch reminds the child** `leadTimeMinutes` before each event (5 / 10 / 15 / 30 min, **5 by default**), as a watch notification even when the app is closed.
 
 ### The two-tap reminder flow (watch)
 
 | Step | What happens |
 |---|---|
-| Reminder arrives | ~1 s vibration (4 strong haptic pulses), then **icon + 2 words + time**. Stays on screen until tapped. When the app is closed, it arrives as a watch **notification** with the same big icon; tapping it opens the app on the reminder. |
-| Tap 1 | Reads the title, time and place: *"Soccer at 5:00 PM, Gatineau park."* |
-| Tap 2 | Reads the parents' sentence (the event's **Notes** in Calendar). With no Notes, reads the title again, and so on at every tap. |
-| Tap 3 | (Only when there are Notes.) Stops talking and goes back to the watch face. |
+| Reminder arrives | ~1 s vibration (4 strong haptic pulses), then **icon + 2 words**. Stays on screen until tapped. When the app is closed, it arrives as a watch **notification** with the same big icon; tapping it opens the app on the reminder. |
+| Tap | Reads the title, time and place: *"Soccer at 5:00 PM, Gatineau park."* |
+| Next tap | Reads the parents' sentence (the event's **Notes** in Calendar). |
+| Next tap | Back to the start: reads the title again, then the sentence, and so on. With no Notes, every tap reads the title. |
+| Tap and hold | Depends on the parents' choice in *Settings → Reminders*: **While holding** repeats the sentence (or the title when there's none) as long as her finger stays down and stops when she lets go; **Read everything** reads the title and the sentence to the end, even after she lets go. The next tap starts over from the title. |
+
+A new reminder never interrupts her: it waits while the watch is talking, while her finger is down, and for 30 seconds after her last tap.
 
 When no reminder is open, the watch face shows, in order of priority:
 1. an upcoming event whose reminder time has come,
@@ -103,7 +106,7 @@ The iPhone app is for the **parents**. It has three tabs, plus a short onboardin
 
 ### Settings tab
 - **Voice**: when the watch speaks (*Off*, *On tap* (recommended), *Automatic*), voice speed (Slow / Medium / Normal), which voice to use, **Personal Voice** support (the parents' own recorded voice), a **Play an example** button, and a **Vibration** toggle.
-- **Reminders**: how many minutes before an event the watch reminds her.
+- **Reminders**: how many minutes before an event the watch reminds her (5 by default), and what **tap and hold** does on the watch (*While holding* or *Read everything*). Both are saved on the iPhone.
 - **Watch**: **Sync watch now** and the time of the last sync.
 - **Testing** (Debug builds only): adds 5 test events to today's Calendar, see [below](#testing-the-reminders-quickly).
 
@@ -125,7 +128,7 @@ The watch app is for the **child**. It has four states (`ReminderFlow.Step`):
 | `speakingTitle` | Same screen, plus a flashing speaker in the top-left corner. |
 | `speakingDetails` | Same, reading the parents' sentence. |
 
-Every screen uses one layout: the **icon on top** (55% of the screen height), then the **2 words, one per line**, then the **time**. All sizes are shares of the screen height, so nothing is cut from the smallest to the largest Apple Watch; a very long word shrinks to fit.
+Every screen uses one layout: the **icon on top** (58% of the screen height), then the **2 words, one per line**. There's no time on screen: the voice says it on the first tap. All sizes are shares of the screen height, so nothing is cut from the smallest to the largest Apple Watch; a very long word shrinks to fit.
 
 Design choices:
 - **Pure black background.** On the OLED screen black pixels are off, so only the icon and text use battery. Symbols are drawn in black on a colored circle for the same reason.
@@ -160,11 +163,13 @@ Photos picked for icons are cropped to a **300×300 JPEG** (`ImageProcessing`) a
 
 ### Sync: WatchConnectivity
 - **iPhone → watch** (`WatchSync`): sends `updateApplicationContext` with
-  - `events`: today's `[TimelyEvent]` encoded as JSON,
-  - `leadTimeMinutes`,
+  - `events`: the next **7 days** of `[TimelyEvent]` (with their icons) encoded as JSON, whatever day the parents are looking at,
+  - `leadTimeMinutes` and `holdMode`,
   - `sentAt`: a timestamp so every sync counts as a change.
 
-  Application context keeps **only the latest copy** and is delivered even if the watch app was asleep. If the session isn't active yet, the context waits and is sent once activation completes. Only **today** is sent, even when the parents are looking at another day.
+  Application context keeps **only the latest copy** and is delivered even if the watch app was asleep. If the session isn't active yet, the context waits and is sent once activation completes. Sending a week ahead means the reminders keep coming even if the parents don't open the app every day.
+- **Photos** (`WatchSync.sendPhotos`): each photo used by an upcoming event is sent once with `transferFile`, and sent again if the transfer fails. File transfers only work between real devices, not in the Simulator.
+- **Watch, in the background**: `PhoneSync` is created by the app at launch and the app handles `.backgroundTask(.watchConnectivity)`, so watchOS can wake it to receive new events and schedule the notifications even if she never opens it.
 - **Watch** (`PhoneSync`): reads `receivedApplicationContext` at launch, so the watch has its events even when the iPhone is out of reach. It then applies every new context it receives. `WatchReminder` uses the same JSON keys as `TimelyEvent`, so the data decodes as-is.
 
 ### Data model
@@ -275,14 +280,14 @@ On first launch, allow **Calendar access** on the iPhone.
 
 - **iPhone (Debug)**: *Settings → Testing → Add test events* adds 5 events to today's Calendar, starting 12 minutes from now (Soccer game, Math class, Dentist, Homework, and "Mr. Ali", which has no icon on purpose). They show up on Today and are sent to the watch.
 - **Watch (Debug)**: the watch starts with a **mock day built around launch time** (`WatchReminder.mock`), so the watch face, a reminder and every state can be tried without the iPhone. Real events from the iPhone replace it when they arrive.
-- **Watch long-press**: shows the next reminder right away (or the last one of the day).
+
 
 ---
 
 ## Known limitations / next steps
 
 - **Settings aren't saved yet.** Voice, vibration and lead-time settings live in memory and reset when the app relaunches. Icon rules, icon choices and onboarding completion are saved.
-- **Voice settings don't reach the watch yet.** Only the events and `leadTimeMinutes` are synced. The watch always uses the system voice for its language at "Moderate" speed, speaks only on tap, and always vibrates. The *Off / Automatic* modes, the speed, the chosen voice and the vibration toggle only affect the iPhone preview for now.
-- **Photos aren't sent to the watch.** Only the file name is synced, so a photo icon shows as a person glyph inside the colored ring on the watch.
+- **Voice settings don't reach the watch yet.** Only the events, `leadTimeMinutes` and `holdMode` are synced. The watch always uses the system voice for its language at "Moderate" speed, speaks only on tap or hold, and always vibrates. The *Off / Automatic* modes, the speed, the chosen voice and the vibration toggle only affect the iPhone preview for now.
+- Until a photo has arrived on the watch, its icon shows as a person glyph inside the colored ring.
 - watchOS can't open the app by itself when a reminder comes: she has to tap the notification. There are no complications yet.
 - The watch test targets still contain the Xcode template tests. `timelyTests` covers automatic icons, icon choices and rules.

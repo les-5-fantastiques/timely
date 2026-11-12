@@ -55,9 +55,9 @@ extension WatchReminder {
 
 extension WatchReminder {
     /// A test day built around the moment the app launches, so every case can be tried right away
-    /// (with the default 10 minute reminder):
+    /// (with the default 5 minute reminder):
     /// - now → +15 min: "Math class" is happening, the face shows it.
-    /// - +5 min: the reminder for "Homework" arrives; it follows right after, so it's only shown from now on.
+    /// - +10 min: the reminder for "Homework" arrives; it follows right after, so it's only shown from then on.
     /// - +15 → +35 min: "Homework" is happening.
     /// - +35 → +50 min: nothing is happening, the face shows the next event, "Dentist".
     /// - then "Soccer game" and "Grandma" (a photo icon), each after a gap.

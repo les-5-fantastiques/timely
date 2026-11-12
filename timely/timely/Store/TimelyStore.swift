@@ -27,6 +27,16 @@ enum VoiceMode: String, CaseIterable, Codable, Identifiable {
     var id: String { rawValue }
 }
 
+/// What happens when she taps and holds the watch. Same raw values on the watch.
+enum HoldMode: String, CaseIterable, Identifiable {
+    /// Reads the details again and again while she holds, stops when she lets go.
+    case whileHolding
+    /// Reads the title and the details to the end, even after she lets go.
+    case readAll
+
+    var id: String { rawValue }
+}
+
 enum VoiceSpeed: String, CaseIterable, Codable, Identifiable {
     case slow
     case moderate
@@ -49,8 +59,10 @@ final class TimelyStore {
     /// `AVSpeechSynthesisVoice.identifier` the parents picked, or `nil` to use the most natural voice installed.
     private(set) var voiceIdentifier: String?
     private(set) var vibrationEnabled = true
-    /// Minutes before an event when the watch reminds her.
-    private(set) var leadTimeMinutes = 10
+    /// Minutes before an event when the watch reminds her. Saved on the iPhone.
+    private(set) var leadTimeMinutes = UserDefaults.standard.object(forKey: "leadTimeMinutes") as? Int ?? 5
+    /// What tap and hold does on the watch. Saved on the iPhone.
+    private(set) var holdMode = UserDefaults.standard.string(forKey: "holdMode").flatMap(HoldMode.init(rawValue:)) ?? .whileHolding
 
     private(set) var lastSync: Date?
     private(set) var isSyncing = false
@@ -171,24 +183,27 @@ final class TimelyStore {
     private func rebuildEvents() {
         events = sourceEvents
             .filter { Calendar.current.isDate($0.start, inSameDayAs: selectedDate) }
-            .map { event in
-                if let override = iconOverrides[event.id] {
-                    return event.withIcon(override)
-                }
-                if let titleIcon = titleIcons[Self.titleKey(event.label)] {
-                    return event.withIcon(titleIcon)
-                }
-                guard !event.hasIcon else { return event }
-                if let rule = matchingRule(for: event) {
-                    return event.withIcon(rule.icon)
-                }
-                if let automatic = AutoIcons.icon(forLabel: event.label, location: event.location, notes: event.extraText) {
-                    return event.withIcon(automatic)
-                }
-                return event
-            }
+            .map(withResolvedIcon)
             .sorted { $0.start < $1.start }
-        sendTodayToWatch()
+        sendUpcomingToWatch()
+    }
+
+    /// The event with its icon, picked in the order described on `rebuildEvents`.
+    private func withResolvedIcon(_ event: TimelyEvent) -> TimelyEvent {
+        if let override = iconOverrides[event.id] {
+            return event.withIcon(override)
+        }
+        if let titleIcon = titleIcons[Self.titleKey(event.label)] {
+            return event.withIcon(titleIcon)
+        }
+        guard !event.hasIcon else { return event }
+        if let rule = matchingRule(for: event) {
+            return event.withIcon(rule.icon)
+        }
+        if let automatic = AutoIcons.icon(forLabel: event.label, location: event.location, notes: event.extraText) {
+            return event.withIcon(automatic)
+        }
+        return event
     }
 
     private func matchingRule(for event: TimelyEvent) -> IconRule? {
@@ -295,30 +310,57 @@ final class TimelyStore {
 
     func setLeadTime(minutes: Int) {
         leadTimeMinutes = minutes
-        sendTodayToWatch()
+        UserDefaults.standard.set(minutes, forKey: "leadTimeMinutes")
+        sendUpcomingToWatch()
+    }
+
+    func setHoldMode(_ mode: HoldMode) {
+        holdMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: "holdMode")
+        sendUpcomingToWatch()
     }
 
     // MARK: Watch
 
     func syncNow() async {
         isSyncing = true
-        sendTodayToWatch(force: true)
+        sendUpcomingToWatch(force: true)
         // Keeps the spinner visible long enough for the parents to see something happened.
         try? await Task.sleep(for: .seconds(1))
         isSyncing = false
     }
 
-    /// The watch only reminds about today, so other days the parents look at aren't sent.
-    /// Previews (mock store) never send unless asked.
-    private func sendTodayToWatch(force: Bool = false) {
+    /// How many days ahead the watch gets, so its reminders keep coming even
+    /// when the parents don't open the app every day.
+    private static let daysSentToWatch = 7
+
+    /// Sends the next days' events (with their icons), the settings and the
+    /// photos they use. Previews (mock store) never send unless asked.
+    private func sendUpcomingToWatch(force: Bool = false) {
         guard force || eventStore != nil else { return }
-        guard Calendar.current.isDateInToday(selectedDate) else { return }
+        let upcoming = upcomingEvents()
         do {
-            try WatchSync.shared.send(events: events, leadTimeMinutes: leadTimeMinutes)
+            try WatchSync.shared.send(events: upcoming, leadTimeMinutes: leadTimeMinutes, holdMode: holdMode.rawValue)
+            WatchSync.shared.sendPhotos(named: upcoming.compactMap(\.imageFileName), from: Self.photosDirectory)
             lastSync = .now
         } catch {
             // No paired watch, or the watch app isn't installed yet: try again on the next change.
         }
+    }
+
+    /// From the start of today to `daysSentToWatch` days later, whatever day the parents are looking at.
+    private func upcomingEvents() -> [TimelyEvent] {
+        guard let eventStore, calendarAccess == .granted else {
+            // Previews: the mock events already have their icons.
+            return events
+        }
+        let start = Calendar.current.startOfDay(for: .now)
+        let end = Calendar.current.date(byAdding: .day, value: Self.daysSentToWatch, to: start) ?? start
+        let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
+        return eventStore.events(matching: predicate)
+            .filter { $0.status != .canceled }
+            .map { withResolvedIcon(TimelyEvent(calendarEvent: $0)) }
+            .sorted { $0.start < $1.start }
     }
 
     // MARK: Testing

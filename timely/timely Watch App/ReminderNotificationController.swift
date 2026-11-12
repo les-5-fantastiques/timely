@@ -37,10 +37,6 @@ struct ReminderNotificationView: View {
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(.white)
-                Text(reminder.timeText)
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
