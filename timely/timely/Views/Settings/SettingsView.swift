@@ -97,6 +97,14 @@ struct SettingsView: View {
             .foregroundStyle(.secondary)
         }
 
+        Label {
+            Text("The watch uses the same speed and voice. If the watch doesn't have that voice, it uses its most natural one: download a Premium voice on the watch too, in its Settings > Accessibility > Spoken Content.")
+        } icon: {
+            Image(systemName: "applewatch")
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+
         Toggle(isOn: Binding(
             get: { store.vibrationEnabled },
             set: { store.setVibrationEnabled($0) }
@@ -194,6 +202,25 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
         }
         .card()
+
+        Text("Tap and hold on the watch")
+            .font(.headline)
+            .padding(.top, 4)
+        Text("A tap reads the event, the next tap the details, the next one goes back to the icon. Tap and hold works on the details.")
+            .font(.subheadline)
+            .foregroundStyle(Palette.secondaryText)
+
+        VoiceModeOption(
+            title: "While holding",
+            detail: "Repeats the details while her finger stays on the watch, stops when she lets go.",
+            isSelected: store.holdMode == .whileHolding
+        ) { store.setHoldMode(.whileHolding) }
+
+        VoiceModeOption(
+            title: "Read to the end",
+            detail: "Reads the details once, to the end, even after she lets go.",
+            isSelected: store.holdMode == .readAll
+        ) { store.setHoldMode(.readAll) }
     }
 
     // MARK: Watch
@@ -240,7 +267,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Testing", systemImage: "hammer")
                 .font(.headline)
-            Text("Adds 5 events to your Calendar, starting in 12 minutes. The watch reminds her \(store.leadTimeMinutes) min before each one.")
+            Text("Adds 5 events to your Calendar, one hour apart, starting in 12 minutes. The watch reminds her \(store.leadTimeMinutes) min before each one.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
             Button {

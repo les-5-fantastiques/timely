@@ -2,28 +2,41 @@
 //  ReminderFlow.swift
 //  timely Watch App
 //
-//  Option B · two taps = two levels.
-//  Reminder arrives → 1 s vibration → icon + 2 words + time, stays until she taps.
-//  Tap 1 → reads the title and time. Tap 2 → reads the parents' details.
-//  Tap again → stops and goes back to the watch face, which shows the event
-//  happening now (or the next one when nothing is happening).
-//  With no details, every tap after the first reads the title again, in a loop.
+//  Three stages, in a loop:
+//  1. The reminder arrives: one big vibration, then the icon + 2 words, silent.
+//  2. Tap: reads the title and time.
+//  3. Tap: reads the parents' details.
+//  Tap again: stops talking and goes back to stage 1, and so on.
+//  With no details there's no stage 3: the tap after the title goes back to stage 1.
+//
+//  Tap and hold only works on stage 3 (elsewhere it counts as a tap), as the
+//  parents chose in the iPhone settings (`HoldMode`):
+//  - "While holding": reads the details again and again while her finger stays
+//    down, and stops talking as soon as she lets go.
+//  - "Read to the end": reads the details once, to the end, even after she lets go.
+//  Both only read the details (the event's Notes in Calendar), never the title.
 //
 
 import AVFoundation
 import Observation
 import WatchKit
 
+/// What tap and hold does. Same raw values as on the iPhone.
+enum HoldMode: String {
+    case whileHolding
+    case readAll
+}
+
 @Observable
 final class ReminderFlow: NSObject {
     enum Step: Equatable {
-        /// Watch face with the next event.
+        /// Watch face with the current or next event.
         case idle
-        /// Icon + 2 words + time, waiting for the first tap.
+        /// Stage 1: icon + 2 words, silent, waiting for a tap.
         case alert(WatchReminder)
-        /// Reading the title and time (B2).
+        /// Stage 2: reads the title and time; the next tap reads the details.
         case speakingTitle(WatchReminder)
-        /// Reading the parents' details (B3).
+        /// Stage 3: reads the parents' details; the next tap goes back to stage 1.
         case speakingDetails(WatchReminder)
     }
 
@@ -32,12 +45,21 @@ final class ReminderFlow: NSObject {
     private(set) var reminders: [WatchReminder]
 
     /// Minutes before an event when the watch reminds her.
-    var leadTimeMinutes = 10
+    var leadTimeMinutes = 5
+    var holdMode: HoldMode = .whileHolding
+    /// The voice and speed the parents chose on the iPhone.
+    var voice = WatchVoice()
 
     private let synthesizer = AVSpeechSynthesizer()
-    private var vibrationTask: Task<Void, Never>?
+    /// The sentence being read. Callbacks for any older one are ignored, so a
+    /// stopped sentence can't mark the new one as finished.
+    private var currentUtterance: AVSpeechUtterance?
     /// Events already shown, so one reminder never comes back twice.
     private var shownIDs: Set<WatchReminder.ID> = []
+    /// Her finger is down in "While holding" mode: the sentence repeats until she lets go.
+    private var isHolding = false
+    /// Her last tap or hold. A new reminder waits a little so it never cuts her off.
+    private var lastInteraction: Date = .distantPast
 
     init(reminders: [WatchReminder] = WatchReminder.mock) {
         self.reminders = reminders.sorted { $0.start < $1.start }
@@ -45,23 +67,27 @@ final class ReminderFlow: NSObject {
         synthesizer.delegate = self
     }
 
-    /// New events from the iPhone. Shows a reminder right away if one is already due.
-    func update(reminders: [WatchReminder], leadTimeMinutes: Int) {
+    /// New events and settings from the iPhone. Shows a reminder right away if one is already due.
+    func update(reminders: [WatchReminder], leadTimeMinutes: Int, holdMode: HoldMode, voice: WatchVoice) {
         self.reminders = reminders.sorted { $0.start < $1.start }
         self.leadTimeMinutes = leadTimeMinutes
+        self.holdMode = holdMode
+        self.voice = voice
         // So the new reminders also pop up while the app is closed.
         ReminderNotifications.shared.schedule(reminders: self.reminders, leadTimeMinutes: leadTimeMinutes)
         checkForDueReminder(at: .now)
     }
 
-    /// The next event that hasn't started yet.
+    // MARK: What to show
+
+    /// The next event of the day that hasn't started yet.
     func nextReminder(after date: Date) -> WatchReminder? {
-        reminders.first { $0.start > date }
+        reminders.first { $0.start > date && Calendar.current.isDate($0.start, inSameDayAs: date) }
     }
 
-    /// Called every minute by the watch face: shows the reminder whose time has come.
+    /// Shows the reminder whose time has come (called every few seconds while the app is open).
     func checkForDueReminder(at date: Date) {
-        guard canShowNewReminder else { return }
+        guard canShowNewReminder(at: date) else { return }
         let due = reminders.first { !shownIDs.contains($0.id) && isReminderTime(for: $0, at: date) }
         if let due { present(due) }
     }
@@ -69,8 +95,9 @@ final class ReminderFlow: NSObject {
     /// The event the watch face shows when no reminder is open:
     /// 1. an upcoming event whose reminder time has come,
     /// 2. otherwise the event happening now,
-    /// 3. otherwise, when nothing is happening, the next event.
-    /// `nil` once the day's events are over.
+    /// 3. otherwise, when nothing is happening, the next event of the day.
+    /// `nil` once the day's events are over. The iPhone sends the next days too,
+    /// for the notifications, but the face only shows today.
     func displayedReminder(at date: Date) -> WatchReminder? {
         if let due = reminders.first(where: { isReminderTime(for: $0, at: date) }) {
             return due
@@ -88,40 +115,59 @@ final class ReminderFlow: NSObject {
         return remindAt <= date && date < reminder.start
     }
 
-    /// Vibrates for about 1 second, then shows the icon, the 2 words and the time.
+    /// One big vibration, then shows the icon and the 2 words (stage 1).
     func present(_ reminder: WatchReminder) {
         stopSpeaking()
+        isHolding = false
+        lastInteraction = .now
         shownIDs.insert(reminder.id)
         step = .alert(reminder)
-        vibrateForOneSecond()
+        vibrateOnce()
     }
 
     /// Shows a reminder that arrived as a notification, unless the app already showed it.
     func presentIfNew(_ reminder: WatchReminder) {
-        guard canShowNewReminder, !shownIDs.contains(reminder.id) else { return }
+        guard canShowNewReminder(at: .now), !shownIDs.contains(reminder.id) else { return }
         present(reminder)
     }
 
-    /// A new reminder may replace the face, or a reading that has finished:
-    /// a reminder without details loops on its title, so it never goes back to the face by itself.
-    private var canShowNewReminder: Bool {
+    /// A new reminder replaces the face right away, but never cuts her off:
+    /// not while the watch talks or her finger is down, and not within 30 seconds
+    /// of her last tap or of the last reminder arriving. It shows right after.
+    private func canShowNewReminder(at date: Date) -> Bool {
         switch step {
-        case .idle: true
-        case .alert: false
-        case .speakingTitle, .speakingDetails: !isSpeaking
+        case .idle:
+            true
+        case .alert, .speakingTitle, .speakingDetails:
+            !isSpeaking && !isHolding && date.timeIntervalSince(lastInteraction) > 30
         }
     }
 
-    /// One tap moves to the next level; the last tap stops and goes back to the face,
-    /// which shows the current event again. Without details, the title is read again each time.
+    // MARK: Tap and hold
+
+    /// The reminder on screen: the open one, or the one the face shows.
+    private func reminderOnScreen(at date: Date) -> WatchReminder? {
+        switch step {
+        case .idle: displayedReminder(at: date)
+        case .alert(let reminder), .speakingTitle(let reminder), .speakingDetails(let reminder): reminder
+        }
+    }
+
+    /// Stage 1 → 2 (title) → 3 (details) → back to 1. Without details: 1 → 2 → 1.
+    /// A stage stays on screen after its reading ends, until her next fast tap.
     func tap(at date: Date = .now) {
+        lastInteraction = date
+        isHolding = false
+
         switch step {
         case .idle:
-            // The face already shows an event: the first tap reads it, like on an alert.
-            if let reminder = displayedReminder(at: date) {
-                step = .speakingTitle(reminder)
-                speak(reminder.titleSpeech)
-            }
+            // The face already shows the event's icon and words, like stage 1: read it.
+            guard let reminder = displayedReminder(at: date) else { return }
+            // She's on it now: it must not arrive again later as a new reminder
+            // and send her back to stage 1.
+            shownIDs.insert(reminder.id)
+            step = .speakingTitle(reminder)
+            speak(reminder.titleSpeech)
         case .alert(let reminder):
             step = .speakingTitle(reminder)
             speak(reminder.titleSpeech)
@@ -130,58 +176,122 @@ final class ReminderFlow: NSObject {
                 step = .speakingDetails(reminder)
                 speak(details)
             } else {
-                speak(reminder.titleSpeech)
+                backToStart(reminder)
             }
-        case .speakingDetails:
-            dismiss()
+        case .speakingDetails(let reminder):
+            backToStart(reminder)
         }
+    }
+
+    /// Stage 1 again: quiet icon and words, no new vibration.
+    private func backToStart(_ reminder: WatchReminder) {
+        stopSpeaking()
+        step = .alert(reminder)
+    }
+
+    /// Her finger has stayed down long enough to count as a hold. Only on the
+    /// details (stage 3); anywhere else it counts as a tap.
+    func holdBegan(at date: Date = .now) {
+        guard case .speakingDetails(let reminder) = step, let details = reminder.detailsSpeech else {
+            tap(at: date)
+            return
+        }
+        lastInteraction = date
+
+        switch holdMode {
+        case .whileHolding:
+            // The details, again and again until she lets go.
+            isHolding = true
+            speak(details)
+        case .readAll:
+            // The details once, to the end, even after she lets go.
+            isHolding = false
+            speak(details)
+        }
+    }
+
+    /// Her finger lifted after a hold.
+    func holdEnded(at date: Date = .now) {
+        lastInteraction = date
+        guard isHolding else { return }
+        isHolding = false
+        stopSpeaking()
     }
 
     func dismiss() {
         stopSpeaking()
-        vibrationTask?.cancel()
+        isHolding = false
         step = .idle
     }
 
     // MARK: Vibration
 
-    /// WatchKit only plays short haptics, so four strong pulses back to back
-    /// make one vibration of about 1 second. Apple asks for at least 100 ms between them.
-    private func vibrateForOneSecond() {
-        vibrationTask?.cancel()
-        vibrationTask = Task { @MainActor in
-            for _ in 0..<4 {
-                guard !Task.isCancelled else { return }
-                WKInterfaceDevice.current().play(.notification)
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-        }
+    /// One big vibration: the strongest built-in haptic, the one the watch plays
+    /// for its own notifications. watchOS doesn't let apps make longer ones.
+    private func vibrateOnce() {
+        WKInterfaceDevice.current().play(.notification)
     }
 
     // MARK: Voice
 
-    private func speak(_ text: String) {
+    /// What is being read, so a hold can say it again.
+    private var currentText = ""
+
+    /// Reads like a friend talking: one sentence at a time with a short breath
+    /// in between, and a slightly warmer pitch, in the parents' voice and speed
+    /// (or the most natural voice on the watch).
+    private func speak(_ text: String, afterPause pause: TimeInterval = 0) {
         synthesizer.stopSpeaking(at: .immediate)
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
-        // Slightly slower than normal, like the iPhone's "Moderate" speed.
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+        currentText = text
+        let sentences = Self.sentences(in: text)
+        let chosenVoice = voice.voice
+        var last: AVSpeechUtterance?
+        for (index, sentence) in sentences.enumerated() {
+            let utterance = AVSpeechUtterance(string: sentence)
+            utterance.voice = chosenVoice
+            utterance.rate = voice.rate
+            utterance.pitchMultiplier = 1.08
+            utterance.preUtteranceDelay = index == 0 ? pause : 0
+            utterance.postUtteranceDelay = index < sentences.count - 1 ? 0.3 : 0
+            synthesizer.speak(utterance)
+            last = utterance
+        }
+        // The reading is over when its last sentence ends.
+        currentUtterance = last
         isSpeaking = true
-        synthesizer.speak(utterance)
+    }
+
+    private static func sentences(in text: String) -> [String] {
+        var result: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { substring, _, _, _ in
+            if let sentence = substring?.trimmingCharacters(in: .whitespacesAndNewlines), !sentence.isEmpty {
+                result.append(sentence)
+            }
+        }
+        return result.isEmpty ? [text] : result
     }
 
     private func stopSpeaking() {
+        currentUtterance = nil
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
+    }
+
+    /// The reading ended by itself: say it again while she holds, otherwise stop.
+    fileprivate func didFinish(_ utterance: AVSpeechUtterance) {
+        guard utterance === currentUtterance else { return }
+        if isHolding {
+            speak(currentText, afterPause: 0.6)
+        } else {
+            currentUtterance = nil
+            isSpeaking = false
+        }
     }
 }
 
 extension ReminderFlow: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
+        nonisolated(unsafe) let finished = utterance
+        Task { @MainActor in self.didFinish(finished) }
     }
 }

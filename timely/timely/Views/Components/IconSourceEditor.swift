@@ -144,6 +144,45 @@ struct IconSourceEditor: View {
             .frame(maxWidth: .infinity)
             .card(padding: 20)
         }
+
+        usedPhotos
+    }
+
+    /// Photos already used for other events, reusable in a tap without the gallery.
+    @ViewBuilder
+    private var usedPhotos: some View {
+        let fileNames = store.usedPhotos
+        if !fileNames.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Your photos")
+                    .font(.headline)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(fileNames, id: \.self) { fileName in
+                            let isSelected = selectedPhoto == fileName
+                            Button {
+                                source = .photo(fileName: fileName, colorHex: source?.colorHex ?? Palette.cyan.hex)
+                            } label: {
+                                EventIconView(source: .photo(fileName: fileName, colorHex: source?.colorHex ?? Palette.cyan.hex), size: 60)
+                                    .padding(3)
+                                    .overlay {
+                                        Circle().strokeBorder(isSelected ? Color.primary : .clear, lineWidth: 2)
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Photo"))
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+            .card()
+        }
+    }
+
+    private var selectedPhoto: String? {
+        if case .photo(let fileName, _) = source { return fileName }
+        return nil
     }
 
     private func loadPhoto(_ item: PhotosPickerItem) async {

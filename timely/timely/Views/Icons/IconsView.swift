@@ -42,6 +42,23 @@ struct IconsView: View {
                     }
                     .buttonStyle(OutlinedButtonStyle())
 
+                    // The parents' photos that replace one of the app's icons everywhere.
+                    if !store.symbolPhotos.isEmpty {
+                        Text("Your photos for icons")
+                            .font(.headline)
+                            .padding(.top, 8)
+                        Text("Every event that would get this icon shows your photo instead.")
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.secondaryText)
+                        ForEach(store.symbolPhotos.keys.sorted(), id: \.self) { symbol in
+                            if let photo = store.symbolPhotos[symbol] {
+                                SymbolPhotoRow(symbol: symbol, photo: photo) {
+                                    store.removeSymbolPhoto(for: symbol)
+                                }
+                            }
+                        }
+                    }
+
                     // The built-in icons used when none of the rules above fits.
                     NavigationLink {
                         AutoIconsView()
@@ -110,6 +127,41 @@ private struct RuleRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(rule.name). Words: \(rule.keywords.joined(separator: ", "))"))
         .accessibilityHint(Text("Opens this icon"))
+    }
+}
+
+/// "Soccer ball → your photo", with a button to get the app's icon back.
+private struct SymbolPhotoRow: View {
+    let symbol: String
+    let photo: IconSource
+    let onRemove: () -> Void
+
+    /// The icon's usual color, from the automatic icons or the presets.
+    private var symbolColorHex: String {
+        AutoIcons.category(forSymbol: symbol)?.color.hex
+            ?? IconCatalog.choice(forSymbol: symbol)?.defaultColor.hex
+            ?? Palette.cyan.hex
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            EventIconView(source: .symbol(name: symbol, colorHex: symbolColorHex), size: 44)
+            Image(systemName: "arrow.right")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Palette.secondaryText)
+                .accessibilityHidden(true)
+            EventIconView(source: photo, size: 44)
+            Text(IconCatalog.name(forSymbol: symbol))
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Use icon", action: onRemove)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.action)
+                .accessibilityHint(Text("Shows the app's icon again instead of your photo"))
+        }
+        .card()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("\(IconCatalog.name(forSymbol: symbol)) icon replaced by your photo"))
     }
 }
 

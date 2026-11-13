@@ -11,16 +11,13 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var flow: ReminderFlow
-    /// Kept alive for the whole app: it receives the events from the iPhone.
-    @State private var phoneSync: PhoneSync
+    /// Created by the app at launch, so it also receives the iPhone's events in the background.
+    let flow: ReminderFlow
 
-    /// Starts empty: the events come from the iPhone (previews pass mock ones).
-    init(reminders: [WatchReminder] = []) {
-        let flow = ReminderFlow(reminders: reminders)
-        _flow = State(initialValue: flow)
-        _phoneSync = State(initialValue: PhoneSync(flow: flow))
-    }
+    /// How long her finger stays down before it counts as "tap and hold".
+    private static let holdDelay: Duration = .milliseconds(450)
+    @State private var holdTimer: Task<Void, Never>?
+    @State private var isHolding = false
 
     var body: some View {
         // The stack owns the bar that holds the system clock, so it can be hidden.
@@ -40,9 +37,9 @@ struct ContentView: View {
                 case .alert(let reminder):
                     AlertView(reminder: reminder)
                 case .speakingTitle(let reminder):
-                    SpeakingView(reminder: reminder, level: 0)
+                    SpeakingView(reminder: reminder, level: 0, isSpeaking: flow.isSpeaking)
                 case .speakingDetails(let reminder):
-                    SpeakingView(reminder: reminder, level: 1)
+                    SpeakingView(reminder: reminder, level: 1, isSpeaking: flow.isSpeaking)
                 }
             }
             // The system clock is hidden, so the icon can use the top of the screen too.
@@ -52,12 +49,46 @@ struct ContentView: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         // The whole screen is the button: she doesn't have to aim.
         .contentShape(Rectangle())
-        .onTapGesture { flow.tap() }
-        // Here rather than in `init`, which SwiftUI may call again with a throwaway flow.
+        .gesture(tapOrHold)
+        // VoiceOver's double tap works like a tap.
+        .accessibilityAction { flow.tap() }
         .onAppear { ReminderNotifications.shared.attach(flow) }
+        // Due reminders also show when the face isn't on screen (e.g. after a reading).
+        .task {
+            while !Task.isCancelled {
+                flow.checkForDueReminder(at: .now)
+                try? await Task.sleep(for: .seconds(20))
+            }
+        }
         .containerBackground(.black, for: .navigation)
         .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.2), value: flow.step)
+    }
+
+    /// One gesture for both, so a hold never also counts as a tap: a quick touch
+    /// is a tap; a finger that stays down `holdDelay` starts the hold, and
+    /// lifting it ends the hold.
+    private var tapOrHold: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard holdTimer == nil, !isHolding else { return }
+                holdTimer = Task {
+                    try? await Task.sleep(for: Self.holdDelay)
+                    guard !Task.isCancelled else { return }
+                    isHolding = true
+                    flow.holdBegan()
+                }
+            }
+            .onEnded { _ in
+                holdTimer?.cancel()
+                holdTimer = nil
+                if isHolding {
+                    isHolding = false
+                    flow.holdEnded()
+                } else {
+                    flow.tap()
+                }
+            }
     }
 }
 
@@ -99,13 +130,6 @@ private struct WatchFaceView: View {
             .onChange(of: now, initial: true) { _, date in
                 flow.checkForDueReminder(at: date)
             }
-            // Until the iPhone sends real reminders, a long press shows the next one
-            // (or the last one of the day, so it can be tried at any hour).
-            .onLongPressGesture {
-                if let reminder = flow.nextReminder(after: now) ?? flow.reminders.last {
-                    flow.present(reminder)
-                }
-            }
         }
     }
 }
@@ -128,12 +152,12 @@ private struct AlertView: View {
     }
 }
 
-/// Icon on top, then the 2 words one per line, then the time. Shared by the
-/// watch face, the alert and the speaking screens.
+/// Icon on top, then the 2 words one per line. No time: the voice says it.
+/// Shared by the watch face, the alert and the speaking screens.
 ///
 /// Every size is a share of the screen height, so the same layout fits from the
 /// smallest watch (about 197 pt tall) to the largest (about 257 pt):
-/// icon 55%, each word line about 14%, the time about 9%, plus small margins.
+/// icon 58%, each word line about 15%, plus small margins.
 private struct ReminderCardView: View {
     let reminder: WatchReminder
 
@@ -141,27 +165,21 @@ private struct ReminderCardView: View {
         GeometryReader { geometry in
             let height = geometry.size.height
             VStack(spacing: 0) {
-                ReminderIconView(reminder: reminder, size: height * 0.55)
+                ReminderIconView(reminder: reminder, size: height * 0.58)
                     // Clear of the system clock in the top corner.
                     .padding(.top, height * 0.04)
 
                 Spacer(minLength: 0)
 
-                // Size order: icon first, then the words, then the time.
+                // Size order: icon first, then the words.
                 ForEach(Array(reminder.titleWords.enumerated()), id: \.offset) { _, word in
                     Text(word)
-                        .font(.system(size: height * 0.115, weight: .heavy, design: .rounded))
+                        .font(.system(size: height * 0.125, weight: .heavy, design: .rounded))
                         // A long word shrinks instead of being cut.
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .foregroundStyle(.white)
                 }
-                Text(reminder.timeText)
-                    .font(.system(size: height * 0.075, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 8)
@@ -174,31 +192,35 @@ private struct ReminderCardView: View {
 
 private struct SpeakingView: View {
     let reminder: WatchReminder
-    /// 0 = title and time, 1 = details.
+    /// 0 = title and time (stage 2), 1 = details (stage 3).
     let level: Int
+    let isSpeaking: Bool
 
     var body: some View {
-        // Same screen as the alert; only a flashing speaker in the corner says it's speaking.
+        // Same screen as the alert, plus an icon in the corner that says which stage
+        // she's on, even after the reading ends: a speaker for the event (stage 2),
+        // a speech bubble for the details (stage 3). It pulses while the watch talks.
         ReminderCardView(reminder: reminder)
             .overlay(alignment: .topLeading) {
-                Image(systemName: "speaker.wave.2.fill")
+                Image(systemName: level == 0 ? "speaker.wave.2.fill" : "text.bubble.fill")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.white)
-                    .symbolEffect(.pulse, options: .repeating)
+                    .symbolEffect(.pulse, options: .repeating, isActive: isSpeaking)
                     // Away from the screen's rounded corner.
                     .padding(.top, 14)
                     .padding(.leading, 14)
             }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Speaking"))
+        .accessibilityLabel(Text("\(reminder.label) at \(reminder.timeText)"))
         .accessibilityHint(Text(speakingHint))
         .accessibilityAddTraits(.isButton)
     }
 
     /// Matches what the next tap does (see `ReminderFlow.tap`).
     private var speakingHint: String {
-        if reminder.detailsSpeech == nil { return String(localized: "Tap to hear it again") }
-        return level == 0 ? String(localized: "Tap to hear the details") : String(localized: "Tap to stop")
+        if level == 0, reminder.detailsSpeech != nil { return String(localized: "Tap to hear the details") }
+        if level == 1 { return String(localized: "Tap to go back. Touch and hold to hear the details again") }
+        return String(localized: "Tap to go back")
     }
 }
 
@@ -218,15 +240,26 @@ struct ReminderIconView: View {
         GeometryReader { geometry in
             let side = min(geometry.size.width, geometry.size.height)
             Group {
-                if reminder.imageFileName != nil {
-                    // Photos aren't sent to the watch yet; a person keeps the ring color.
-                    Circle()
-                        .strokeBorder(color, lineWidth: max(3, side * 0.07))
-                        .overlay {
-                            Image(systemName: "person.fill")
-                                .font(.system(size: side * 0.45, weight: .bold))
-                                .foregroundStyle(color)
-                        }
+                if let fileName = reminder.imageFileName {
+                    // The parents' photo with its colored ring, like on the iPhone.
+                    // Until it arrives from the iPhone, a person keeps the ring color.
+                    if let photo = WatchPhotos.shared.image(named: fileName) {
+                        Image(uiImage: photo)
+                            .resizable()
+                            .scaledToFill()
+                            .clipShape(Circle())
+                            .overlay {
+                                Circle().strokeBorder(color, lineWidth: max(3, side * 0.07))
+                            }
+                    } else {
+                        Circle()
+                            .strokeBorder(color, lineWidth: max(3, side * 0.07))
+                            .overlay {
+                                Image(systemName: "person.fill")
+                                    .font(.system(size: side * 0.45, weight: .bold))
+                                    .foregroundStyle(color)
+                            }
+                    }
                 } else if let symbol = reminder.symbolName {
                     Circle()
                         .fill(color)
@@ -255,7 +288,7 @@ struct ReminderIconView: View {
 }
 
 #Preview("Watch face") {
-    ContentView(reminders: WatchReminder.mock)
+    ContentView(flow: ReminderFlow(reminders: WatchReminder.mock))
 }
 
 #Preview("Alert") {
@@ -268,6 +301,6 @@ struct ReminderIconView: View {
 #Preview("Speaking") {
     ZStack {
         Color.black.ignoresSafeArea()
-        SpeakingView(reminder: WatchReminder.mock[1], level: 0)
+        SpeakingView(reminder: WatchReminder.mock[1], level: 0, isSpeaking: true)
     }
 }

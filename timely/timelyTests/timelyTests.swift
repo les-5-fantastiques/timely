@@ -9,6 +9,7 @@ import Testing
 import UIKit
 @testable import timely
 
+@MainActor
 struct AutoIconsTests {
 
     /// A misspelled symbol would show an empty circle on the watch.
@@ -126,5 +127,25 @@ struct IconChoiceTests {
                                 rules: [rule], calendarAccess: .granted)
         #expect(icon(of: "party", in: store) != paint)
         #expect(icon(of: "arts", in: store) == paint)
+    }
+
+    /// Swapping the soccer ball for a photo on one event puts the photo on every
+    /// soccer event; picking the soccer ball again gives it back.
+    @Test func photoReplacingAnIconIsUsedEverywhere() {
+        let store = TimelyStore(events: [event("game", "Soccer game"), event("practice", "Soccer practice")],
+                                rules: [], calendarAccess: .granted)
+        guard case .symbol(let symbol, _) = icon(of: "practice", in: store) else {
+            Issue.record("Soccer practice should get an automatic icon")
+            return
+        }
+        let photo = IconSource.photo(fileName: "ball.jpg", colorHex: Palette.green.hex)
+        store.setIcon(photo, forEventID: "game")
+        #expect(icon(of: "practice", in: store) == photo)
+        #expect(store.symbolPhotos[symbol] == photo)
+
+        store.removeSymbolPhoto(for: symbol)
+        #expect(icon(of: "practice", in: store) != photo)
+        // The event where the photo was picked keeps it.
+        #expect(icon(of: "game", in: store) == photo)
     }
 }
