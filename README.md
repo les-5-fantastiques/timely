@@ -160,7 +160,7 @@ An `@Observable` class injected into the SwiftUI environment. Views only read it
 - voice, vibration and lead-time settings,
 - sync status (`lastSync`, `isSyncing`).
 
-The rules and icon choices are saved as JSON in `Application Support/IconChoices.json` and loaded at launch (previews never save).
+Everything the parents set **survives a relaunch**: the rules and icon choices are saved as JSON in `Application Support/IconChoices.json` (previews never save), and every setting (when the watch speaks, voice, speed, vibration, reminder time, tap and hold, List/Day view) is saved in `UserDefaults`. Onboarding completion is saved too.
 
 Photos picked for icons are cropped to a **300×300 JPEG** (`ImageProcessing`) and saved in `Application Support/Photos/`.
 
@@ -291,7 +291,6 @@ On first launch, allow **Calendar access** on the iPhone.
 
 ## Known limitations / next steps
 
-- **Settings aren't saved yet.** Voice, vibration and lead-time settings live in memory and reset when the app relaunches. Icon rules, icon choices and onboarding completion are saved.
 - **Some voice settings don't reach the watch yet.** The speed and the voice do; the *Off / Automatic* modes and the vibration toggle only affect the iPhone preview for now (the watch speaks only on tap or hold, and always vibrates).
 - **Voices are per device.** A Premium voice must also be downloaded on the watch (its Settings → Accessibility → Spoken Content), otherwise the watch uses its best installed voice. A **Personal Voice** recorded on the iPhone may not be available on the watch.
 - Until a photo has arrived on the watch, its icon shows as a person glyph inside the colored ring.
