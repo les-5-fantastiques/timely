@@ -28,15 +28,14 @@ final class WatchSync: NSObject {
         WCSession.isSupported() && WCSession.default.isPaired && WCSession.default.isWatchAppInstalled
     }
 
-    func send(events: [TimelyEvent], leadTimeMinutes: Int, holdMode: String) throws {
+    /// `settings`: reminder and voice settings, as property-list values
+    /// (`leadTimeMinutes`, `holdMode`, `voiceSpeed`, `voiceIdentifier`).
+    func send(events: [TimelyEvent], settings: [String: Any]) throws {
         guard WCSession.isSupported() else { return }
-        let context: [String: Any] = [
-            "events": try JSONEncoder().encode(events),
-            "leadTimeMinutes": leadTimeMinutes,
-            "holdMode": holdMode,
-            // The system skips a context equal to the last one; the date makes each sync count.
-            "sentAt": Date.now
-        ]
+        var context = settings
+        context["events"] = try JSONEncoder().encode(events)
+        // The system skips a context equal to the last one; the date makes each sync count.
+        context["sentAt"] = Date.now
         guard WCSession.default.activationState == .activated else {
             pending = context
             return

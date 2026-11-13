@@ -8,8 +8,17 @@
 import SwiftUI
 
 struct TodayView: View {
+    /// List of cards, or blocks on an hour scale like a calendar.
+    enum Layout: String {
+        case list
+        case day
+    }
+
     @Environment(TimelyStore.self) private var store
     @State private var path: [TimelyEvent.ID] = []
+    /// Remembered between launches.
+    @AppStorage("todayLayout") private var layout: Layout = .list
+    @State private var isAddingEvent = false
 
     private var eventsWithoutIcon: [TimelyEvent] {
         store.events.filter { !$0.hasIcon }
@@ -29,11 +38,10 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if store.calendarAccess == .granted {
-                        DateBar()
-                    } else {
+                    if store.calendarAccess != .granted {
                         Text(store.selectedDate.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                             .font(.subheadline)
                             .foregroundStyle(Palette.secondaryText)
@@ -42,19 +50,71 @@ struct TodayView: View {
                     content
                 }
                 .padding(.horizontal)
+                .padding(.top, 8)
                 .padding(.bottom)
             }
+            // The big title, the date bar and List | Day stay pinned at the top,
+            // however far down she scrolls.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(title)
+                        .font(.largeTitle.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    if store.calendarAccess == .granted {
+                        DateBar()
+                        Picker("View", selection: $layout) {
+                            Label("List", systemImage: "list.bullet").tag(Layout.list)
+                            Label("Day", systemImage: "calendar.day.timeline.left").tag(Layout.day)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .background(.bar)
+            }
+            // The Day view opens on the hours that matter: around now on today,
+            // at the first event on other days, instead of at 7 AM.
+            .task(id: "\(layout.rawValue) \(store.selectedDate) \(store.events.count)") {
+                guard layout == .day, !store.events.isEmpty else { return }
+                // Waits a moment for the scale to be laid out.
+                try? await Task.sleep(for: .milliseconds(100))
+                let hour = DayTimelineView.startHour(for: store.events, day: store.selectedDate)
+                withAnimation { proxy.scrollTo(DayTimelineView.hourID(hour), anchor: .top) }
+            }
+            }
             .background { Color(.systemGroupedBackground).ignoresSafeArea() }
+            // Kept for the back button and VoiceOver; the big title above is the one on screen.
             .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Hides the small title in the bar, so "Today" shows only once.
+                ToolbarItem(placement: .principal) {
+                    Color.clear.frame(width: 1, height: 1)
+                        .accessibilityHidden(true)
+                }
                 if !isShowingToday && store.calendarAccess == .granted {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Today") { store.showDate(.now) }
                     }
                 }
+                if store.calendarAccess == .granted {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            isAddingEvent = true
+                        } label: {
+                            Label("Add an event", systemImage: "plus")
+                        }
+                    }
+                }
             }
             .navigationDestination(for: TimelyEvent.ID.self) { id in
                 EventDetailView(eventID: id)
+            }
+            .sheet(isPresented: $isAddingEvent) {
+                NavigationStack {
+                    AddEventView(day: store.selectedDate)
+                }
             }
         }
     }
@@ -71,7 +131,10 @@ struct TodayView: View {
                 ContentUnavailableView {
                     Label(isShowingToday ? "No events today" : "No events this day", systemImage: "calendar")
                 } description: {
-                    Text("Events you add in the Calendar will show up here.")
+                    Text("Add one with +, or in the Calendar app: both show up here and on the watch.")
+                } actions: {
+                    Button("Add an event") { isAddingEvent = true }
+                        .buttonStyle(FilledButtonStyle())
                 }
                 .padding(.top, 40)
             } else {
@@ -80,11 +143,16 @@ struct TodayView: View {
                         path.append(firstMissing.id)
                     }
                 }
-                ForEach(store.events) { event in
-                    NavigationLink(value: event.id) {
-                        EventRow(event: event)
+                switch layout {
+                case .list:
+                    ForEach(store.events) { event in
+                        NavigationLink(value: event.id) {
+                            EventRow(event: event)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                case .day:
+                    DayTimelineView(events: store.events, day: store.selectedDate)
                 }
             }
         }

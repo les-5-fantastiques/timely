@@ -31,7 +31,13 @@ final class PhoneSync: NSObject {
         else { return }
         let leadTime = context["leadTimeMinutes"] as? Int ?? flow.leadTimeMinutes
         let holdMode = (context["holdMode"] as? String).flatMap(HoldMode.init(rawValue:)) ?? flow.holdMode
-        flow.update(reminders: reminders, leadTimeMinutes: leadTime, holdMode: holdMode)
+        var voice = flow.voice
+        if let speed = context["voiceSpeed"] as? String { voice.speed = speed }
+        if let identifier = context["voiceIdentifier"] as? String {
+            // Empty means "the most natural voice".
+            voice.identifier = identifier.isEmpty ? nil : identifier
+        }
+        flow.update(reminders: reminders, leadTimeMinutes: leadTime, holdMode: holdMode, voice: voice)
     }
 
     /// Keeps a background wake-up going until everything the iPhone sent has arrived

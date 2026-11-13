@@ -60,7 +60,8 @@ final class SpeechPreview {
             let utterance = AVSpeechUtterance(string: sentence)
             utterance.voice = voice
             utterance.rate = speed.speechRate
-            utterance.pitchMultiplier = 1.0
+            // Slightly warmer, like a friend talking. Same as on the watch.
+            utterance.pitchMultiplier = 1.08
             utterance.postUtteranceDelay = index < sentences.count - 1 ? 0.25 : 0
             synthesizer.speak(utterance)
         }

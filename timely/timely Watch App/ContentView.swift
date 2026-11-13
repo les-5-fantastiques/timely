@@ -37,9 +37,9 @@ struct ContentView: View {
                 case .alert(let reminder):
                     AlertView(reminder: reminder)
                 case .speakingTitle(let reminder):
-                    SpeakingView(reminder: reminder, level: 0)
+                    SpeakingView(reminder: reminder, level: 0, isSpeaking: flow.isSpeaking)
                 case .speakingDetails(let reminder):
-                    SpeakingView(reminder: reminder, level: 1)
+                    SpeakingView(reminder: reminder, level: 1, isSpeaking: flow.isSpeaking)
                 }
             }
             // The system clock is hidden, so the icon can use the top of the screen too.
@@ -192,31 +192,35 @@ private struct ReminderCardView: View {
 
 private struct SpeakingView: View {
     let reminder: WatchReminder
-    /// 0 = title and time, 1 = details.
+    /// 0 = title and time (stage 2), 1 = details (stage 3).
     let level: Int
+    let isSpeaking: Bool
 
     var body: some View {
-        // Same screen as the alert; only a flashing speaker in the corner says it's speaking.
+        // Same screen as the alert, plus an icon in the corner that says which stage
+        // she's on, even after the reading ends: a speaker for the event (stage 2),
+        // a speech bubble for the details (stage 3). It pulses while the watch talks.
         ReminderCardView(reminder: reminder)
             .overlay(alignment: .topLeading) {
-                Image(systemName: "speaker.wave.2.fill")
+                Image(systemName: level == 0 ? "speaker.wave.2.fill" : "text.bubble.fill")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.white)
-                    .symbolEffect(.pulse, options: .repeating)
+                    .symbolEffect(.pulse, options: .repeating, isActive: isSpeaking)
                     // Away from the screen's rounded corner.
                     .padding(.top, 14)
                     .padding(.leading, 14)
             }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Speaking"))
+        .accessibilityLabel(Text("\(reminder.label) at \(reminder.timeText)"))
         .accessibilityHint(Text(speakingHint))
         .accessibilityAddTraits(.isButton)
     }
 
     /// Matches what the next tap does (see `ReminderFlow.tap`).
     private var speakingHint: String {
-        if reminder.detailsSpeech == nil { return String(localized: "Tap to hear it again") }
-        return level == 0 ? String(localized: "Tap to hear the details") : String(localized: "Tap to hear it from the start")
+        if level == 0, reminder.detailsSpeech != nil { return String(localized: "Tap to hear the details") }
+        if level == 1 { return String(localized: "Tap to go back. Touch and hold to hear the details again") }
+        return String(localized: "Tap to go back")
     }
 }
 
@@ -297,6 +301,6 @@ struct ReminderIconView: View {
 #Preview("Speaking") {
     ZStack {
         Color.black.ignoresSafeArea()
-        SpeakingView(reminder: WatchReminder.mock[1], level: 0)
+        SpeakingView(reminder: WatchReminder.mock[1], level: 0, isSpeaking: true)
     }
 }
