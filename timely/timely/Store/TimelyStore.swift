@@ -54,13 +54,15 @@ final class TimelyStore {
     /// The day being checked, always at midnight.
     private(set) var selectedDate: Date = Calendar.current.startOfDay(for: .now)
 
-    private(set) var voiceMode: VoiceMode = .onTap
+    /// When the watch speaks. Saved on the iPhone.
+    private(set) var voiceMode = UserDefaults.standard.string(forKey: "voiceMode").flatMap(VoiceMode.init(rawValue:)) ?? .onTap
     /// Voice speed, on the iPhone preview and on the watch. Saved on the iPhone.
     private(set) var voiceSpeed = UserDefaults.standard.string(forKey: "voiceSpeed").flatMap(VoiceSpeed.init(rawValue:)) ?? .moderate
     /// `AVSpeechSynthesisVoice.identifier` the parents picked, or `nil` to use the most natural voice installed.
     /// Sent to the watch too; when the watch doesn't have that voice, it uses its most natural one.
     private(set) var voiceIdentifier = UserDefaults.standard.string(forKey: "voiceIdentifier")
-    private(set) var vibrationEnabled = true
+    /// Saved on the iPhone.
+    private(set) var vibrationEnabled = UserDefaults.standard.object(forKey: "vibrationEnabled") as? Bool ?? true
     /// Minutes before an event when the watch reminds her. Saved on the iPhone.
     private(set) var leadTimeMinutes = UserDefaults.standard.object(forKey: "leadTimeMinutes") as? Int ?? 5
     /// What tap and hold does on the watch. Saved on the iPhone.
@@ -445,11 +447,12 @@ final class TimelyStore {
     // MARK: Settings
 
     func setVoiceEnabled(_ enabled: Bool) {
-        voiceMode = enabled ? .onTap : .off
+        setVoiceMode(enabled ? .onTap : .off)
     }
 
     func setVoiceMode(_ mode: VoiceMode) {
         voiceMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: "voiceMode")
     }
 
     func setVoiceSpeed(_ speed: VoiceSpeed) {
@@ -466,6 +469,7 @@ final class TimelyStore {
 
     func setVibrationEnabled(_ enabled: Bool) {
         vibrationEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "vibrationEnabled")
     }
 
     func setLeadTime(minutes: Int) {
