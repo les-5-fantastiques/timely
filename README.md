@@ -91,7 +91,7 @@ The iPhone app is for the **parents**. It has three tabs, plus a short onboardin
   - **Details**: the sentence read on the 2nd tap. It's saved straight into the event's Notes in Calendar (read-only calendars show an error), so it can also be written in the Calendar app,
   - **Icon | Photo** editor to choose the icon. The choice also applies to every event with the same title. **Your photos** lists the photos already used, to reuse one in a tap.
   - Replacing one of the app's icons with a photo (e.g. the soccer ball with a photo of a real one) **saves it for that icon**: every event that would get the soccer ball (automatic icons, rules, same title) shows the photo instead, from now on. Picking the icon again for an event gives it back.
-- **Colors**: the 7 palette colors, plus a last **rainbow circle** that opens a **color wheel** right below to pick any exact color (brightness stays at full so the black symbol stays readable).
+- **Colors**: the 7 palette colors, plus a last **rainbow circle** that opens the **color wheel** full screen, with only a very big preview of the icon and the wheel to pick any exact color (brightness stays at full so the black symbol stays readable). The preview changes live under the finger; the color is saved once, with the big **Save** button at the bottom (**Cancel** keeps the old color).
 
 ### Icons tab
 - The list of **icon rules** ("if one of these words is in the event, show this icon"). Default rules:
