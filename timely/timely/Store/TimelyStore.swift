@@ -532,6 +532,26 @@ final class TimelyStore {
             .sorted { $0.start < $1.start }
     }
 
+    /// The events of any day, with their icons, for picking a free time when adding
+    /// an event (the form's day can differ from the one on screen).
+    func events(on day: Date) -> [TimelyEvent] {
+        let calendar = Calendar.current
+        guard let eventStore, calendarAccess == .granted else {
+            // Previews: everything is already in memory.
+            return sourceEvents
+                .filter { calendar.isDate($0.start, inSameDayAs: day) }
+                .map(withResolvedIcon)
+                .sorted { $0.start < $1.start }
+        }
+        let start = calendar.startOfDay(for: day)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
+        return eventStore.events(matching: predicate)
+            .filter { $0.status != .canceled && !$0.isAllDay }
+            .map { withResolvedIcon(TimelyEvent(calendarEvent: $0)) }
+            .sorted { $0.start < $1.start }
+    }
+
     // MARK: Testing
 
     #if DEBUG

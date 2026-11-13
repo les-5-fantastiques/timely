@@ -163,3 +163,51 @@ struct IconChoiceTests {
         #expect(icon(of: "swim", in: store) == .symbol(name: "figure.pool.swim", colorHex: green))
     }
 }
+
+/// Picking a new event's times: 5-minute steps, never over another event.
+@MainActor
+struct FreeTimeTests {
+    private let day = Calendar.current.startOfDay(for: .now)
+
+    private func at(_ hour: Int, _ minute: Int = 0) -> Date {
+        day.addingTimeInterval(Double(hour * 3600 + minute * 60))
+    }
+
+    private func event(_ id: String, from start: Date, to end: Date) -> TimelyEvent {
+        TimelyEvent(id: id, start: start, end: end, label: id, location: nil, extraText: nil,
+                    colorHex: TimelyEvent.noIconColorHex, symbolName: nil, imageFileName: nil)
+    }
+
+    @Test func timesSnapToFiveMinutes() {
+        #expect(FreeTime.snapped(at(9, 2)) == at(9, 0))
+        #expect(FreeTime.snapped(at(9, 3)) == at(9, 5))
+        #expect(FreeTime.snapped(at(9, 58)) == at(10, 0))
+    }
+
+    @Test func gapStopsAtTheEventsAround() {
+        let events = [event("school", from: at(8), to: at(12)), event("soccer", from: at(15), to: at(16))]
+        #expect(FreeTime.gap(around: at(13), events: events, day: day) == at(12)...at(15))
+        // Inside an event there's no free time.
+        #expect(FreeTime.gap(around: at(9), events: events, day: day) == nil)
+    }
+
+    @Test func drawnRangeStaysInTheGap() {
+        let gap = at(12)...at(15)
+        // Dragging past the next event stops at its start.
+        let range = FreeTime.range(from: at(13, 2), to: at(16, 30), in: gap)
+        #expect(range.start == at(13, 0))
+        #expect(range.end == at(15, 0))
+        // Dragging upward works too, and a tiny drag still gives 5 minutes.
+        let up = FreeTime.range(from: at(14), to: at(13, 31), in: gap)
+        #expect(up.start == at(13, 30) && up.end == at(14))
+        let tiny = FreeTime.range(from: at(14), to: at(14, 1), in: gap)
+        #expect(tiny.end.timeIntervalSince(tiny.start) == 5 * 60)
+    }
+
+    @Test func overlapIsFound() {
+        let events = [event("dentist", from: at(10), to: at(11))]
+        #expect(FreeTime.overlap(start: at(10, 30), end: at(12), events: events)?.id == "dentist")
+        // Touching is fine: one ends when the next starts.
+        #expect(FreeTime.overlap(start: at(11), end: at(12), events: events) == nil)
+    }
+}

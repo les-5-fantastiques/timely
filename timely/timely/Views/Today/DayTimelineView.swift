@@ -12,11 +12,18 @@ import SwiftUI
 struct DayTimelineView: View {
     let events: [TimelyEvent]
     let day: Date
+    /// Press, hold and drag on a free spot draws a new event (5-minute steps, never
+    /// over another event); called with its times when the finger lifts.
+    var onDrawNewEvent: ((Date, Date) -> Void)? = nil
 
     /// Height of one hour on screen: tall enough for a 30-minute event to show its icon.
     private let hourHeight: CGFloat = 100
     /// Room on the left for the hour labels.
     private let gutter: CGFloat = 52
+
+    /// The new event being drawn, and where the drag started.
+    @State private var draft: (start: Date, end: Date)?
+    @State private var anchor: Date?
 
     var body: some View {
         let hours = hourRange
@@ -24,6 +31,9 @@ struct DayTimelineView: View {
             ZStack(alignment: .topLeading) {
                 hourScale(hours)
                 GeometryReader { geometry in
+                    if let draft {
+                        draftBlock(draft, hours: hours, width: geometry.size.width - gutter)
+                    }
                     let columnsWidth = geometry.size.width - gutter
                     ForEach(Self.placed(events)) { item in
                         let top = y(for: item.start, hours: hours)
@@ -44,8 +54,67 @@ struct DayTimelineView: View {
                 }
             }
             .frame(height: hourHeight * CGFloat(hours.count))
+            .contentShape(.rect)
+            .coordinateSpace(.named("day"))
+            .gesture(drawGesture(hours: hours), isEnabled: onDrawNewEvent != nil)
         }
         .padding(.top, 8)
+    }
+
+    // MARK: Drawing a new event
+
+    /// Press and hold (so scrolling still works), then drag: the new event follows
+    /// the finger, snapped to 5 minutes and kept inside the free time where it started.
+    private func drawGesture(hours: Range<Int>) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.3)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named("day")))
+            .onChanged { value in
+                guard case .second(true, let drag?) = value else { return }
+                let anchorTime = anchor ?? time(at: drag.startLocation.y, hours: hours)
+                guard let gap = FreeTime.gap(around: anchorTime, events: events, day: day) else { return }
+                if anchor == nil {
+                    anchor = anchorTime
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                }
+                // At least 30 minutes while just holding, so a long press alone gives a usable event.
+                let current = time(at: drag.location.y, hours: hours)
+                let target = abs(current.timeIntervalSince(anchorTime)) < FreeTime.step
+                    ? anchorTime.addingTimeInterval(30 * 60) : current
+                draft = FreeTime.range(from: anchorTime, to: target, in: gap)
+            }
+            .onEnded { _ in
+                if let draft { onDrawNewEvent?(draft.start, draft.end) }
+                draft = nil
+                anchor = nil
+            }
+    }
+
+    private func draftBlock(_ draft: (start: Date, end: Date), hours: Range<Int>, width: CGFloat) -> some View {
+        let top = y(for: draft.start, hours: hours)
+        let height = max(y(for: draft.end, hours: hours) - top, 8)
+        return RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(Palette.action.opacity(0.2))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Palette.action, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+            }
+            .overlay(alignment: .topLeading) {
+                Text((draft.start..<draft.end).formatted(.interval.hour().minute()))
+                    .font(.subheadline.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.action)
+                    .padding(8)
+            }
+            .frame(width: width - 4, height: height)
+            .offset(x: gutter, y: top)
+            .allowsHitTesting(false)
+    }
+
+    /// The time of the day at a height of the scale.
+    private func time(at y: CGFloat, hours: Range<Int>) -> Date {
+        let dayStart = Calendar.current.startOfDay(for: day)
+        let fromTop = min(max(Double(y / hourHeight), 0), Double(hours.count))
+        return dayStart.addingTimeInterval((Double(hours.lowerBound) + fromTop) * 3600)
     }
 
     // MARK: Scale

@@ -19,6 +19,8 @@ struct TodayView: View {
     /// Remembered between launches.
     @AppStorage("todayLayout") private var layout: Layout = .list
     @State private var isAddingEvent = false
+    /// Times drawn on the Day view for the new event; `nil` when added with +.
+    @State private var drawnTimes: (start: Date, end: Date)?
 
     private var eventsWithoutIcon: [TimelyEvent] {
         store.events.filter { !$0.hasIcon }
@@ -101,6 +103,7 @@ struct TodayView: View {
                 if store.calendarAccess == .granted {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
+                            drawnTimes = nil
                             isAddingEvent = true
                         } label: {
                             Label("Add an event", systemImage: "plus")
@@ -113,7 +116,7 @@ struct TodayView: View {
             }
             .sheet(isPresented: $isAddingEvent) {
                 NavigationStack {
-                    AddEventView(day: store.selectedDate)
+                    AddEventView(day: store.selectedDate, start: drawnTimes?.start, end: drawnTimes?.end)
                 }
             }
         }
@@ -133,7 +136,10 @@ struct TodayView: View {
                 } description: {
                     Text("Add one with +, or in the Calendar app: both show up here and on the watch.")
                 } actions: {
-                    Button("Add an event") { isAddingEvent = true }
+                    Button("Add an event") {
+                        drawnTimes = nil
+                        isAddingEvent = true
+                    }
                         .buttonStyle(FilledButtonStyle())
                 }
                 .padding(.top, 40)
@@ -152,7 +158,11 @@ struct TodayView: View {
                         .buttonStyle(.plain)
                     }
                 case .day:
-                    DayTimelineView(events: store.events, day: store.selectedDate)
+                    DayTimelineView(events: store.events, day: store.selectedDate) { start, end in
+                        // Opens the form with the times drawn on the day.
+                        drawnTimes = (start, end)
+                        isAddingEvent = true
+                    }
                 }
             }
         }
