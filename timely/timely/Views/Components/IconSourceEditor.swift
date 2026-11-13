@@ -74,7 +74,7 @@ struct IconSourceEditor: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Color")
                     .font(.headline)
-                ColorPalettePicker(selectedHex: source?.colorHex) { color in
+                ColorPalettePicker(selectedHex: source?.colorHex, preview: source) { color in
                     source = source?.withColor(color.hex)
                 }
             }
@@ -111,7 +111,7 @@ struct IconSourceEditor: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Ring color")
                     .font(.headline)
-                ColorPalettePicker(selectedHex: source?.colorHex) { color in
+                ColorPalettePicker(selectedHex: source?.colorHex, preview: source) { color in
                     source = source?.withColor(color.hex)
                 }
             }
@@ -406,9 +406,11 @@ private struct SymbolVariantPicker: View {
 
 // MARK: - Color palette
 
-/// The palette, plus a last rainbow circle that shows a color wheel right below it.
+/// The palette, plus a last rainbow circle that opens the color wheel in a pop-up.
 struct ColorPalettePicker: View {
     let selectedHex: String?
+    /// The icon being colored, shown very big in the color wheel pop-up.
+    var preview: IconSource? = nil
     let onSelect: (PaletteColor) -> Void
 
     @State private var showsWheel = false
@@ -422,22 +424,18 @@ struct ColorPalettePicker: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Wraps onto several lines at large text sizes.
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(Palette.all) { color in
-                    swatch(color)
-                }
-                rainbowButton
+        // Wraps onto several lines at large text sizes.
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(Palette.all) { color in
+                swatch(color)
             }
-            if showsWheel {
-                ColorWheel(selectedHex: isCustomColorSelected ? selectedHex : nil) { hex in
-                    onSelect(PaletteColor(hex: hex, name: String(localized: "Custom color")))
-                }
+            rainbowButton
+        }
+        .fullScreenCover(isPresented: $showsWheel) {
+            ColorWheelSheet(preview: preview, initialHex: selectedHex) { hex in
+                onSelect(PaletteColor(hex: hex, name: String(localized: "Custom color")))
             }
         }
-        // Opened already when the color was picked on the wheel.
-        .onAppear { showsWheel = isCustomColorSelected }
     }
 
     private func isSelected(_ color: PaletteColor) -> Bool {
@@ -457,7 +455,7 @@ struct ColorPalettePicker: View {
 
     private var rainbowButton: some View {
         Button {
-            withAnimation(.snappy) { showsWheel.toggle() }
+            showsWheel = true
         } label: {
             circle(
                 fill: AngularGradient(colors: ColorWheel.hueStops, center: .center),
@@ -466,7 +464,7 @@ struct ColorPalettePicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Color wheel"))
-        .accessibilityValue(Text(showsWheel ? "Shown" : "Hidden"))
+        .accessibilityHint(Text("Opens a color wheel to pick any color"))
         .accessibilityAddTraits(isCustomColorSelected ? .isSelected : [])
     }
 
@@ -491,20 +489,113 @@ struct ColorPalettePicker: View {
     }
 }
 
+// MARK: - Color wheel pop-up
+
+/// Full screen, with only two things: a very big preview of the icon and the
+/// color wheel, plus a big Save button. Dragging only changes this screen, so it
+/// stays smooth; the color is saved once, on Save. Cancel changes nothing.
+private struct ColorWheelSheet: View {
+    let preview: IconSource?
+    let onSave: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(TimelyStore.self) private var store
+    @State private var hue: Double
+    @State private var saturation: Double
+    /// The photo, loaded once rather than at every move of the finger.
+    @State private var photo: UIImage?
+
+    init(preview: IconSource?, initialHex: String?, onSave: @escaping (String) -> Void) {
+        self.preview = preview
+        self.onSave = onSave
+        // Starts on the current color, or on a vivid red.
+        var hue: CGFloat = 0, saturation: CGFloat = 1, brightness: CGFloat = 0, alpha: CGFloat = 0
+        if let initialHex {
+            UIColor(Color(hex: initialHex)).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        }
+        _hue = State(initialValue: hue)
+        _saturation = State(initialValue: saturation)
+    }
+
+    private var color: Color {
+        Color(hue: hue, saturation: saturation, brightness: 1)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Spacer(minLength: 16)
+                bigIcon
+                    .frame(width: 220, height: 220)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 24)
+                ColorWheel(hue: $hue, saturation: $saturation)
+                    .frame(maxWidth: 320)
+                    .padding(.horizontal, 24)
+                Spacer(minLength: 24)
+                Button {
+                    onSave(ColorWheel.hex(hue: hue, saturation: saturation))
+                    dismiss()
+                } label: {
+                    Text("Save")
+                        .font(.title3.bold())
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                }
+                .buttonStyle(FilledButtonStyle())
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
+            .frame(maxWidth: .infinity)
+            .background { Color(.systemGroupedBackground).ignoresSafeArea() }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .task {
+            if case .photo(let fileName, _) = preview {
+                photo = UIImage(contentsOfFile: store.imageURL(for: fileName).path(percentEncoded: false))
+            }
+        }
+    }
+
+    /// The icon in the color under the finger: a black symbol on the color, or the photo with a ring.
+    @ViewBuilder
+    private var bigIcon: some View {
+        switch preview {
+        case .photo:
+            Group {
+                if let photo {
+                    Image(uiImage: photo)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Color(.secondarySystemFill)
+                }
+            }
+            .clipShape(Circle())
+            .overlay { Circle().strokeBorder(color, lineWidth: 14) }
+        case .symbol(let name, _):
+            Circle()
+                .fill(color)
+                .overlay {
+                    Image(systemName: name)
+                        .font(.system(size: 100, weight: .bold))
+                        .foregroundStyle(.black)
+                }
+        case nil:
+            Circle().fill(color)
+        }
+    }
+}
+
 /// Drag anywhere on the wheel to pick any color: the angle sets the hue, the
 /// distance from the center how vivid it is (white in the middle). Brightness
 /// stays at full, so the black symbol on top is always easy to read.
-/// The color applies live while dragging, so the previews change under the finger.
 private struct ColorWheel: View {
-    let selectedHex: String?
-    /// Called whenever the color under the finger changes.
-    let onSelect: (String) -> Void
-
-    /// Hue and saturation under the finger while dragging. Keeps the marker exactly
-    /// under the finger (a hex color loses the hue near the white center).
-    @State private var dragged: (hue: Double, saturation: Double)?
-    /// The last color sent, so the same color isn't saved again at every small move.
-    @State private var lastSentHex: String?
+    @Binding var hue: Double
+    @Binding var saturation: Double
 
     /// Clockwise from the right, like `AngularGradient`.
     static let hueStops: [Color] = stride(from: 0.0, through: 1.0, by: 1.0 / 12).map {
@@ -515,70 +606,73 @@ private struct ColorWheel: View {
         GeometryReader { geometry in
             let radius = min(geometry.size.width, geometry.size.height) / 2
             ZStack {
-                Circle().fill(AngularGradient(colors: Self.hueStops, center: .center))
-                // White fading out toward the edge: exactly the HSB saturation at full brightness.
-                Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center, startRadius: 0, endRadius: radius))
-                if let marker = dragged ?? selectedHSB {
-                    Circle()
-                        .fill(Color(hue: marker.hue, saturation: marker.saturation, brightness: 1))
-                        .frame(width: 30, height: 30)
-                        .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
-                        .shadow(color: .black.opacity(0.35), radius: 3)
-                        .position(
-                            x: radius + cos(marker.hue * 2 * .pi) * marker.saturation * radius,
-                            y: radius + sin(marker.hue * 2 * .pi) * marker.saturation * radius
-                        )
-                }
+                // Drawn once: it doesn't depend on the color, so dragging never redraws it.
+                WheelBackground()
+                marker(radius: radius)
             }
             .frame(width: radius * 2, height: radius * 2)
             .contentShape(.circle)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let picked = Self.hueAndSaturation(at: value.location, radius: radius)
-                        dragged = picked
-                        let hex = Self.hex(hue: picked.hue, saturation: picked.saturation)
-                        if hex != lastSentHex {
-                            lastSentHex = hex
-                            onSelect(hex)
-                        }
-                    }
-                    .onEnded { _ in
-                        dragged = nil
-                        lastSentHex = nil
+                        let dx = value.location.x - radius, dy = value.location.y - radius
+                        let angle = atan2(dy, dx) / (2 * .pi)
+                        hue = angle < 0 ? angle + 1 : angle
+                        saturation = min(hypot(dx, dy) / radius, 1)
                     }
             )
         }
         .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: 260)
-        .frame(maxWidth: .infinity)
         .accessibilityElement()
         .accessibilityLabel(Text("Color wheel"))
         .accessibilityHint(Text("Swipe up or down to change the color"))
         .accessibilityAdjustableAction { direction in
             // VoiceOver steps through 12 vivid colors around the wheel.
-            let hue = selectedHSB?.hue ?? 0
             let step = direction == .increment ? 1.0 / 12 : -1.0 / 12
-            onSelect(Self.hex(hue: (hue + step + 1).truncatingRemainder(dividingBy: 1), saturation: 1))
+            hue = (hue + step + 1).truncatingRemainder(dividingBy: 1)
+            saturation = 1
         }
     }
 
-    private var selectedHSB: (hue: Double, saturation: Double)? {
-        guard let selectedHex else { return nil }
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-        UIColor(Color(hex: selectedHex)).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-        return (hue, saturation)
+    private func marker(radius: CGFloat) -> some View {
+        Circle()
+            .fill(Color(hue: hue, saturation: saturation, brightness: 1))
+            .frame(width: 36, height: 36)
+            .overlay { Circle().strokeBorder(.white, lineWidth: 4) }
+            .shadow(color: .black.opacity(0.35), radius: 3)
+            .position(
+                x: radius + cos(hue * 2 * .pi) * saturation * radius,
+                y: radius + sin(hue * 2 * .pi) * saturation * radius
+            )
     }
 
-    private static func hueAndSaturation(at point: CGPoint, radius: CGFloat) -> (hue: Double, saturation: Double) {
-        let dx = point.x - radius, dy = point.y - radius
-        let angle = atan2(dy, dx) / (2 * .pi)
-        return (angle < 0 ? angle + 1 : angle, min(hypot(dx, dy) / radius, 1))
-    }
-
-    private static func hex(hue: Double, saturation: Double) -> String {
+    static func hex(hue: Double, saturation: Double) -> String {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         UIColor(hue: hue, saturation: saturation, brightness: 1, alpha: 1).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return String(format: "#%02X%02X%02X", Int((red * 255).rounded()), Int((green * 255).rounded()), Int((blue * 255).rounded()))
     }
+}
+
+/// The hues around, white fading out toward the edge: exactly the HSB saturation
+/// at full brightness. Flattened into one image so it costs nothing to show.
+private struct WheelBackground: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(AngularGradient(colors: ColorWheel.hueStops, center: .center))
+            GeometryReader { geometry in
+                Circle().fill(RadialGradient(
+                    colors: [.white, .white.opacity(0)],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: min(geometry.size.width, geometry.size.height) / 2
+                ))
+            }
+        }
+        .drawingGroup()
+    }
+}
+
+#Preview("Color wheel") {
+    ColorWheelSheet(preview: .symbol(name: "soccerball", colorHex: "#2EE05A"), initialHex: "#2EE05A") { _ in }
+        .environment(TimelyStore.mock())
 }
