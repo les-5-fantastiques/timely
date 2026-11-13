@@ -44,10 +44,10 @@ struct IconsView: View {
 
                     // The parents' photos that replace one of the app's icons everywhere.
                     if !store.symbolPhotos.isEmpty {
-                        Text("Your photos for icons")
+                        Text("Your own icons")
                             .font(.headline)
                             .padding(.top, 8)
-                        Text("Every event that would get this icon shows your photo instead.")
+                        Text("Every event that would get the app's icon shows yours instead.")
                             .font(.subheadline)
                             .foregroundStyle(Palette.secondaryText)
                         ForEach(store.symbolPhotos.keys.sorted(), id: \.self) { symbol in
@@ -157,11 +157,11 @@ private struct SymbolPhotoRow: View {
             Button("Use icon", action: onRemove)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.action)
-                .accessibilityHint(Text("Shows the app's icon again instead of your photo"))
+                .accessibilityHint(Text("Shows the app's icon again instead of yours"))
         }
         .card()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("\(IconCatalog.name(forSymbol: symbol)) icon replaced by your photo"))
+        .accessibilityLabel(Text("\(IconCatalog.name(forSymbol: symbol)) icon replaced by yours"))
     }
 }
 
