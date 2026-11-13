@@ -148,4 +148,18 @@ struct IconChoiceTests {
         // The event where the photo was picked keeps it.
         #expect(icon(of: "game", in: store) == photo)
     }
+
+    /// Customizing an automatic icon from the Icons tab: same words, her photo.
+    @Test func customAutomaticIconKeepsTheWords() {
+        let store = TimelyStore(events: [event("swim", "Swimming lesson")], rules: [], calendarAccess: .granted)
+        let photo = IconSource.photo(fileName: "pool.jpg", colorHex: Palette.cyan.hex)
+        store.setCustomIcon(photo, for: "figure.pool.swim")
+        #expect(icon(of: "swim", in: store) == photo)
+
+        // The same icon in its usual color again is no customization at all.
+        let green = AutoIcons.category(forSymbol: "figure.pool.swim")?.color.hex ?? ""
+        store.setCustomIcon(.symbol(name: "figure.pool.swim", colorHex: green), for: "figure.pool.swim")
+        #expect(store.symbolPhotos["figure.pool.swim"] == nil)
+        #expect(icon(of: "swim", in: store) == .symbol(name: "figure.pool.swim", colorHex: green))
+    }
 }

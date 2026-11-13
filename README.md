@@ -104,8 +104,8 @@ The iPhone app is for the **parents**. It has three tabs, plus a short onboardin
   | Homework | homework, devoir, study | 📖 purple |
 
 - Add, edit or delete rules. Each rule has a name, keywords, and an icon: an approved SF Symbol with a color from the palette, or a photo with a colored ring.
-- **Your photos for icons** lists the app's icons replaced by a photo, each with a **Use icon** button to get the icon back.
-- **Automatic icons** shows the built-in list and the words that pick each icon.
+- **Your own icons** lists the app's icons replaced by the parents' version (a photo, or another icon or color), each with a **Use icon** button to get the icon back.
+- **Automatic icons** shows the built-in list and the words that pick each icon. **Tapping an icon customizes it**: her own photo (e.g. a real soccer ball for the soccer icon) or another icon or color, with **Save**. The words stay the same, so every event they pick gets her version, on the iPhone and the watch. Customized icons are marked **Yours**, and **Use the app's icon again** resets one.
 - **Save** syncs the watch. Rules and icon choices are saved on the iPhone and survive relaunches.
 
 ### Settings tab

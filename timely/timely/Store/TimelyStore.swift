@@ -80,9 +80,10 @@ final class TimelyStore {
     /// The last icon picked for each title (see `titleKey`), applied to every
     /// event with that title, including future occurrences of repeating events.
     private var titleIcons: [String: IconSource?] = [:]
-    /// The parents' own photos replacing one of the app's icons, by SF Symbol name:
-    /// after they swap the soccer ball for a photo of a real one, every event
-    /// that would get the soccer ball gets their photo instead.
+    /// The parents' own version of one of the app's icons, by SF Symbol name: usually
+    /// a photo (a real soccer ball instead of the soccer ball icon), or another icon
+    /// or color. Every event that would get that icon gets their version instead.
+    /// Set from an event's icon editor or from the Automatic icons screen.
     private(set) var symbolPhotos: [String: IconSource] = [:]
 
     /// Mock store with fixed events (previews). Nothing is saved.
@@ -324,7 +325,20 @@ final class TimelyStore {
 
     /// Gives one of the app's icons back instead of the parents' photo.
     func removeSymbolPhoto(for symbol: String) {
-        symbolPhotos[symbol] = nil
+        setCustomIcon(nil, for: symbol)
+    }
+
+    /// The parents' own version of one of the app's icons (`nil` gives the icon back).
+    /// The keywords that pick the icon stay the same.
+    func setCustomIcon(_ icon: IconSource?, for symbol: String) {
+        // The very same icon in its usual color again isn't a customization
+        // (the same icon in another color is).
+        if case .symbol(let name, let colorHex) = icon, name == symbol,
+           colorHex.caseInsensitiveCompare(AutoIcons.category(forSymbol: symbol)?.color.hex ?? "") == .orderedSame {
+            symbolPhotos[symbol] = nil
+        } else {
+            symbolPhotos[symbol] = icon
+        }
         saveIcons()
         rebuildEvents()
     }
