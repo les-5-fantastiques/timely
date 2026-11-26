@@ -20,6 +20,7 @@ struct SettingsView: View {
                     voiceSection
                     reminderSection
                     watchSection
+                    teacherSection
                 }
                 .padding(.horizontal)
                 .padding(.bottom)
@@ -259,6 +260,27 @@ struct SettingsView: View {
         #if DEBUG
         testingCard
         #endif
+    }
+
+    // MARK: Teachers
+
+    @ViewBuilder
+    private var teacherSection: some View {
+        SectionTitle("For teachers")
+            .padding(.top, 12)
+
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Send an event to a child's parents as a link. They accept it on their iPhone and it's added to their Calendar and the watch.")
+                .font(.subheadline)
+                .foregroundStyle(Palette.secondaryText)
+            NavigationLink {
+                SendInviteView()
+            } label: {
+                Label("Send an event to parents", systemImage: "paperplane.fill")
+            }
+            .buttonStyle(FilledButtonStyle())
+        }
+        .card()
     }
 
     #if DEBUG

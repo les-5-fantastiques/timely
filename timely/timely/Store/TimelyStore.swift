@@ -211,6 +211,39 @@ final class TimelyStore {
         }
     }
 
+    // MARK: Teacher invites
+
+    /// Links of the invites already accepted, so opening one twice doesn't add it twice by mistake.
+    private(set) var acceptedInviteIDs = Set(UserDefaults.standard.stringArray(forKey: "acceptedInviteIDs") ?? [])
+
+    func hasAccepted(_ invite: TeacherInvite) -> Bool {
+        acceptedInviteIDs.contains(invite.id)
+    }
+
+    /// Adds an event a teacher sent to the parents' Calendar, like one added with +.
+    /// Asks for Calendar access first when it hasn't been given yet (the link can be
+    /// opened before onboarding is done).
+    func acceptInvite(_ invite: TeacherInvite) async throws {
+        if calendarAccess != .granted {
+            await requestCalendarAccess()
+        }
+        guard calendarAccess == .granted else { throw InviteError.noCalendarAccess }
+        try addEvent(title: invite.title, start: invite.start, end: invite.end,
+                     location: invite.location, details: invite.details)
+        acceptedInviteIDs.insert(invite.id)
+        if eventStore != nil {
+            UserDefaults.standard.set(Array(acceptedInviteIDs), forKey: "acceptedInviteIDs")
+        }
+    }
+
+    enum InviteError: LocalizedError {
+        case noCalendarAccess
+
+        var errorDescription: String? {
+            String(localized: "Timely needs access to your Calendar to add this event. Turn it on in Settings > Apps > Timely > Calendars.")
+        }
+    }
+
     /// Changes the icon of one event, and of every other event with the same title.
     /// Swapping one of the app's icons for a photo also saves that photo for the icon
     /// (see `symbolPhotos`); picking an icon again gives that icon back everywhere.

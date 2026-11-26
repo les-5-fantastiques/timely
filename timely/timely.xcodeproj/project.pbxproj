@@ -630,6 +630,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "timely-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = timely;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Timely reads your Calendar events to show them on the watch with an icon and a voice, and saves the details you add to them.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -665,6 +666,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "timely-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = timely;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Timely reads your Calendar events to show them on the watch with an icon and a voice, and saves the details you add to them.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
