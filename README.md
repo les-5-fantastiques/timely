@@ -113,7 +113,12 @@ The iPhone app is for the **parents**. It has three tabs, plus a short onboardin
 - **Voice**: when the watch speaks (*Off*, *On tap* (recommended), *Automatic*), voice speed (Slow / Medium / Normal), which voice to use, **Personal Voice** support (the parents' own recorded voice), a **Play an example** button, and a **Vibration** toggle. The **speed and voice are saved and sent to the watch**: it uses the chosen voice when the watch has it, otherwise its most natural one (Premium, then Enhanced, then the basic voice).
 - **Reminders**: how many minutes before an event the watch reminds her (5 by default), and what **tap and hold** does on the watch (*While holding* or *Read to the end*). Both are saved on the iPhone.
 - **Watch**: **Sync watch now** and the time of the last sync.
+- **For teachers**: **Send an event to parents** opens a form (name, title, day and times on the same time graph, place, details) and shares the event as a **link** with the share sheet (Messages, Mail, AirDrop…). Nothing is added to the teacher's own Calendar.
 - **Testing** (Debug builds only): adds 5 test events to today's Calendar, see [below](#testing-the-reminders-quickly).
+
+### Teacher invites (parents' side)
+- Tapping a teacher's link opens Timely on a **New event** screen: who sent it, the title, day, times, place and details, plus a note if it's at the same time as one of their events or was already accepted.
+- **Add to my Calendar** saves it like an event added with **+** (asking for Calendar access first if needed), so it gets its icon and goes to the watch. **Decline** just closes it.
 
 ### Design and accessibility
 - A limited, team-approved set of **vivid colors** (`Palette`) with black glyphs for strong contrast. Secondary text and blue colors are tuned to keep at least **4.5:1 contrast** in light and dark mode.
@@ -150,7 +155,11 @@ There is **no server, no account and no network API**. All data stays on the use
 ### Data source: EventKit (iOS Calendar)
 - `TimelyStore` asks for **full Calendar access** (`requestFullAccessToEvents`) and reads the selected day with `predicateForEvents(withStart:end:calendars:)`. Cancelled events are skipped.
 - It listens for `.EKEventStoreChanged`, so edits made in Calendar show up right away.
-- Timely **writes** to Calendar in three cases only: new events added with **+** (to the default calendar for new events), the event's **Notes** (the details sentence, from the event detail screen), and the Debug-only test events.
+- Timely **writes** to Calendar in four cases only: new events added with **+** (to the default calendar for new events), teacher invites the parents accept (same way), the event's **Notes** (the details sentence, from the event detail screen), and the Debug-only test events.
+
+### Teacher invites: links, no server
+- A teacher's event travels **inside the link itself** (`TeacherInvite`): `timely://invite?title=…&start=…&end=…&place=…&details=…&from=…`, with times in seconds since 1970 so they're right in any time zone. The `timely` URL scheme is declared in `timely-Info.plist` (next to the `.xcodeproj`, merged with the generated Info.plist).
+- `ContentView` receives it with `onOpenURL` and shows `InviteRequestView`. The links already accepted are saved in `UserDefaults` (`acceptedInviteIDs`).
 - Each occurrence of a repeating event gets its own id (`calendarItemIdentifier@occurrenceTimestamp`) so each one can have its own icon.
 
 ### State: `TimelyStore` (iPhone)
@@ -284,7 +293,7 @@ On first launch, allow **Calendar access** on the iPhone.
 ## Testing the reminders quickly
 
 - **iPhone (Debug)**: *Settings → Testing → Add test events* adds 5 events to the Calendar, **one hour apart**, starting 12 minutes from now (Soccer game, Math class, Dentist, Homework, and "Mr. Ali", which has no icon on purpose). They show up on Today and are sent to the watch.
-- **Watch (Debug)**: the watch starts with a **mock day built around launch time** (`WatchReminder.mock`), so the watch face, a reminder and every state can be tried without the iPhone. Real events from the iPhone replace it when they arrive.
+- **Watch (Debug, Simulator only)**: the watch starts with a **mock day built around launch time** (`WatchReminder.mock`), so the watch face, a reminder and every state can be tried without the iPhone. Real events from the iPhone replace it when they arrive.
 
 
 ---
@@ -295,4 +304,5 @@ On first launch, allow **Calendar access** on the iPhone.
 - **Voices are per device.** A Premium voice must also be downloaded on the watch (its Settings → Accessibility → Spoken Content), otherwise the watch uses its best installed voice. A **Personal Voice** recorded on the iPhone may not be available on the watch.
 - Until a photo has arrived on the watch, its icon shows as a person glyph inside the colored ring.
 - watchOS can't open the app by itself when a reminder comes: she has to tap the notification. There are no complications yet.
+- **Teacher links use the custom `timely://` scheme.** Some apps (WhatsApp, some mail apps) don't make custom-scheme links tappable, and a parent without Timely can't open one. A Universal Link (`https://<your domain>/invite?…`, with an `apple-app-site-association` file and the Associated Domains capability) would fix both. The link format stays the same.
 - The watch test targets still contain the Xcode template tests. `timelyTests` covers automatic icons, icon choices and rules.

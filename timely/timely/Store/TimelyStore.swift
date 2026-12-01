@@ -70,6 +70,8 @@ final class TimelyStore {
 
     private(set) var lastSync: Date?
     private(set) var isSyncing = false
+    /// Why the last sync didn't reach the watch, shown in Settings; `nil` when it worked.
+    private(set) var watchSyncProblem: String?
 
     /// `nil` for previews, which use fixed mock events instead of the Calendar.
     private let eventStore: EKEventStore?
@@ -208,6 +210,39 @@ final class TimelyStore {
 
         var errorDescription: String? {
             String(localized: "There's no calendar Timely can add events to. Check the default calendar in Settings > Apps > Calendar.")
+        }
+    }
+
+    // MARK: Teacher invites
+
+    /// Links of the invites already accepted, so opening one twice doesn't add it twice by mistake.
+    private(set) var acceptedInviteIDs = Set(UserDefaults.standard.stringArray(forKey: "acceptedInviteIDs") ?? [])
+
+    func hasAccepted(_ invite: TeacherInvite) -> Bool {
+        acceptedInviteIDs.contains(invite.id)
+    }
+
+    /// Adds an event a teacher sent to the parents' Calendar, like one added with +.
+    /// Asks for Calendar access first when it hasn't been given yet (the link can be
+    /// opened before onboarding is done).
+    func acceptInvite(_ invite: TeacherInvite) async throws {
+        if calendarAccess != .granted {
+            await requestCalendarAccess()
+        }
+        guard calendarAccess == .granted else { throw InviteError.noCalendarAccess }
+        try addEvent(title: invite.title, start: invite.start, end: invite.end,
+                     location: invite.location, details: invite.details)
+        acceptedInviteIDs.insert(invite.id)
+        if eventStore != nil {
+            UserDefaults.standard.set(Array(acceptedInviteIDs), forKey: "acceptedInviteIDs")
+        }
+    }
+
+    enum InviteError: LocalizedError {
+        case noCalendarAccess
+
+        var errorDescription: String? {
+            String(localized: "Timely needs access to your Calendar to add this event. Turn it on in Settings > Apps > Timely > Calendars.")
         }
     }
 
@@ -488,6 +523,7 @@ final class TimelyStore {
 
     func syncNow() async {
         isSyncing = true
+        await WatchSync.shared.waitUntilActivated()
         sendUpcomingToWatch(force: true)
         // Keeps the spinner visible long enough for the parents to see something happened.
         try? await Task.sleep(for: .seconds(1))
@@ -515,9 +551,11 @@ final class TimelyStore {
                 ]
             )
             WatchSync.shared.sendPhotos(named: upcoming.compactMap(\.imageFileName), from: Self.photosDirectory)
-            lastSync = .now
+            watchSyncProblem = WatchSync.shared.problem
+            if watchSyncProblem == nil { lastSync = .now }
         } catch {
-            // No paired watch, or the watch app isn't installed yet: try again on the next change.
+            // No paired watch, or the watch app isn't installed yet: sent again when that changes.
+            watchSyncProblem = WatchSync.shared.problem ?? error.localizedDescription
         }
     }
 

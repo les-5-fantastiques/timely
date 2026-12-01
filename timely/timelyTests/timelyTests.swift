@@ -211,3 +211,49 @@ struct FreeTimeTests {
         #expect(FreeTime.overlap(start: at(11), end: at(12), events: events) == nil)
     }
 }
+
+@MainActor
+struct TeacherInviteTests {
+
+    private let invite = TeacherInvite(
+        title: "Field trip",
+        start: Date(timeIntervalSince1970: 1_800_000_000),
+        end: Date(timeIntervalSince1970: 1_800_007_200),
+        location: "Science museum",
+        details: "Bring a lunch & boots? Yes!",
+        teacherName: "Ms. Roy"
+    )
+
+    /// What the teacher sends is exactly what the parents get, special characters included.
+    @Test func linkRoundTrip() throws {
+        let url = try #require(invite.url)
+        #expect(url.scheme == "timely")
+        #expect(TeacherInvite(url: url) == invite)
+    }
+
+    @Test func emptyFieldsAreLeftOut() throws {
+        let short = TeacherInvite(title: "Picture day", start: invite.start, end: invite.end)
+        let url = try #require(short.url)
+        #expect(!url.absoluteString.contains("place"))
+        #expect(TeacherInvite(url: url) == short)
+    }
+
+    @Test(arguments: [
+        "https://example.com/invite?title=A&start=1&end=2",
+        "timely://other?title=A&start=1&end=2",
+        "timely://invite?start=1&end=2",
+        "timely://invite?title=A&start=2&end=1",
+        "timely://invite?title=A&start=x&end=2"
+    ])
+    func rejectsBadLinks(_ link: String) throws {
+        #expect(TeacherInvite(url: try #require(URL(string: link))) == nil)
+    }
+
+    @Test func acceptAddsTheEventOnce() async throws {
+        let store = TimelyStore.mock()
+        #expect(!store.hasAccepted(invite))
+        try await store.acceptInvite(invite)
+        #expect(store.hasAccepted(invite))
+        #expect(store.events(on: invite.start).contains { $0.label == "Field trip" && $0.location == "Science museum" })
+    }
+}

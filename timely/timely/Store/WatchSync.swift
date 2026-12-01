@@ -13,8 +13,9 @@ import WatchConnectivity
 final class WatchSync: NSObject {
     static let shared = WatchSync()
 
-    /// What to send once the session is ready, if `send` was called before activation.
-    private var pending: [String: Any]?
+    /// The latest events and settings, kept so they can be sent again once the watch
+    /// can get them: when the session activates, or when the watch app gets installed.
+    private var latest: [String: Any]?
 
     private override init() {
         super.init()
@@ -28,6 +29,30 @@ final class WatchSync: NSObject {
         WCSession.isSupported() && WCSession.default.isPaired && WCSession.default.isWatchAppInstalled
     }
 
+    /// Why the connection to the watch couldn't start, from the system.
+    private var activationError: String?
+
+    /// Waits a few seconds for the connection to the watch to be ready (it starts at launch).
+    func waitUntilActivated() async {
+        guard WCSession.isSupported() else { return }
+        for _ in 0..<25 where WCSession.default.activationState != .activated && activationError == nil {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    /// Why the watch can't get the events right now, shown to the parents; `nil` when it can.
+    var problem: String? {
+        guard WCSession.isSupported() else { return String(localized: "This iPhone can't connect to an Apple Watch.") }
+        let session = WCSession.default
+        guard session.activationState == .activated else {
+            if let activationError { return String(localized: "Can't connect to the watch: \(activationError)") }
+            return String(localized: "Connecting to the watch…")
+        }
+        guard session.isPaired else { return String(localized: "No Apple Watch is paired with this iPhone.") }
+        guard session.isWatchAppInstalled else { return String(localized: "Timely isn't installed on the watch yet. Install it from the Watch app on this iPhone.") }
+        return nil
+    }
+
     /// `settings`: reminder and voice settings, as property-list values
     /// (`leadTimeMinutes`, `holdMode`, `voiceSpeed`, `voiceIdentifier`).
     func send(events: [TimelyEvent], settings: [String: Any]) throws {
@@ -36,11 +61,19 @@ final class WatchSync: NSObject {
         context["events"] = try JSONEncoder().encode(events)
         // The system skips a context equal to the last one; the date makes each sync count.
         context["sentAt"] = Date.now
-        guard WCSession.default.activationState == .activated else {
-            pending = context
-            return
-        }
+        latest = context
+        guard WCSession.default.activationState == .activated else { return }
         try WCSession.default.updateApplicationContext(context)
+    }
+
+    /// Sends the latest events again, e.g. the watch app was installed after the
+    /// iPhone app last sent them (that send failed and nothing else changed since).
+    fileprivate func resendLatest(on session: WCSession) {
+        guard var context = latest, session.activationState == .activated,
+              session.isPaired, session.isWatchAppInstalled
+        else { return }
+        context["sentAt"] = Date.now
+        try? session.updateApplicationContext(context)
     }
 
     /// Photos already sent since the app launched, so each one goes only once.
@@ -71,13 +104,16 @@ final class WatchSync: NSObject {
 
 extension WatchSync: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        guard activationState == .activated else { return }
+        let message = error?.localizedDescription
         Task { @MainActor in
-            if let pending = self.pending {
-                try? session.updateApplicationContext(pending)
-                self.pending = nil
-            }
+            self.activationError = message
+            if activationState == .activated { self.resendLatest(on: session) }
         }
+    }
+
+    /// The watch app was just installed (or the watch was paired): it gets the events right away.
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in self.resendLatest(on: session) }
     }
 
     nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
