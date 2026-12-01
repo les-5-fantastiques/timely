@@ -16,8 +16,9 @@ struct timely_Watch_AppApp: App {
     init() {
         // Early, so a notification tapped while the app was closed reaches it.
         ReminderNotifications.shared.activate()
-        #if DEBUG
+        #if DEBUG && targetEnvironment(simulator)
         // A test day around the launch time; the iPhone's events replace it when they arrive.
+        // Simulator only: on a real watch it would look like real events until the first sync.
         let flow = ReminderFlow(reminders: WatchReminder.mock)
         #else
         let flow = ReminderFlow(reminders: [])

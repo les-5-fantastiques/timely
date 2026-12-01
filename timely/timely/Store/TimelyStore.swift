@@ -70,6 +70,8 @@ final class TimelyStore {
 
     private(set) var lastSync: Date?
     private(set) var isSyncing = false
+    /// Why the last sync didn't reach the watch, shown in Settings; `nil` when it worked.
+    private(set) var watchSyncProblem: String?
 
     /// `nil` for previews, which use fixed mock events instead of the Calendar.
     private let eventStore: EKEventStore?
@@ -521,6 +523,7 @@ final class TimelyStore {
 
     func syncNow() async {
         isSyncing = true
+        await WatchSync.shared.waitUntilActivated()
         sendUpcomingToWatch(force: true)
         // Keeps the spinner visible long enough for the parents to see something happened.
         try? await Task.sleep(for: .seconds(1))
@@ -548,9 +551,11 @@ final class TimelyStore {
                 ]
             )
             WatchSync.shared.sendPhotos(named: upcoming.compactMap(\.imageFileName), from: Self.photosDirectory)
-            lastSync = .now
+            watchSyncProblem = WatchSync.shared.problem
+            if watchSyncProblem == nil { lastSync = .now }
         } catch {
-            // No paired watch, or the watch app isn't installed yet: try again on the next change.
+            // No paired watch, or the watch app isn't installed yet: sent again when that changes.
+            watchSyncProblem = WatchSync.shared.problem ?? error.localizedDescription
         }
     }
 

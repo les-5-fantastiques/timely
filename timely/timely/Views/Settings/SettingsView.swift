@@ -254,6 +254,12 @@ struct SettingsView: View {
             .font(.subheadline)
             .foregroundStyle(Palette.secondaryText)
             .frame(maxWidth: .infinity)
+
+            if let problem = store.watchSyncProblem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+            }
         }
         .card()
 

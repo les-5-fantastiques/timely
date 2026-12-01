@@ -293,7 +293,7 @@ On first launch, allow **Calendar access** on the iPhone.
 ## Testing the reminders quickly
 
 - **iPhone (Debug)**: *Settings → Testing → Add test events* adds 5 events to the Calendar, **one hour apart**, starting 12 minutes from now (Soccer game, Math class, Dentist, Homework, and "Mr. Ali", which has no icon on purpose). They show up on Today and are sent to the watch.
-- **Watch (Debug)**: the watch starts with a **mock day built around launch time** (`WatchReminder.mock`), so the watch face, a reminder and every state can be tried without the iPhone. Real events from the iPhone replace it when they arrive.
+- **Watch (Debug, Simulator only)**: the watch starts with a **mock day built around launch time** (`WatchReminder.mock`), so the watch face, a reminder and every state can be tried without the iPhone. Real events from the iPhone replace it when they arrive.
 
 
 ---
