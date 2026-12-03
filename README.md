@@ -182,7 +182,7 @@ Photos picked for icons are cropped to a **300×300 JPEG** (`ImageProcessing`) a
   - `sentAt`: a timestamp so every sync counts as a change.
 
   Application context keeps **only the latest copy** and is delivered even if the watch app was asleep. If the session isn't active yet, the context waits and is sent once activation completes. Sending a week ahead means the reminders keep coming even if the parents don't open the app every day.
-- **Photos** (`WatchSync.sendPhotos`): each photo used by an upcoming event is sent once with `transferFile`, and sent again if the transfer fails. File transfers only work between real devices, not in the Simulator.
+- **Photos** (`WatchSync.sendPhotos`): each photo used by an upcoming event is sent once with `transferFile`, and sent again if the transfer fails. Whenever events arrive, the watch also asks for the photos it's missing (`transferUserInfo` with `missingPhotos`), so a lost transfer or a reinstalled watch app still gets them, and **Sync watch now** sends every photo again. File transfers only work between real devices, not in the Simulator.
 - **Watch, in the background**: `PhoneSync` is created by the app at launch and the app handles `.backgroundTask(.watchConnectivity)`, so watchOS can wake it to receive new events and schedule the notifications even if she never opens it.
 - **Watch** (`PhoneSync`): reads `receivedApplicationContext` at launch, so the watch has its events even when the iPhone is out of reach. It then applies every new context it receives. `WatchReminder` uses the same JSON keys as `TimelyEvent`, so the data decodes as-is.
 
@@ -233,8 +233,8 @@ struct IconRule { id, name, keywords: [String], icon: IconSource }
 |---|---|
 | iOS deployment target | 27.0 |
 | watchOS deployment target | 26.0 (runs on Apple Watch Series 8 for testing, and on Series 10 with watchOS 27) |
-| iPhone bundle ID | `les-5-fantastiques.timely` |
-| Watch bundle ID | `les-5-fantastiques.timely.watchkitapp` |
+| iPhone bundle ID | `les-5-fantastiques.timely.najib` |
+| Watch bundle ID | `les-5-fantastiques.timely.najib.watchkitapp` |
 | Xcode | 27 or later |
 
 ---
