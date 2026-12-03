@@ -50,7 +50,8 @@ final class ReminderFlow: NSObject {
     /// The voice and speed the parents chose on the iPhone.
     var voice = WatchVoice()
 
-    private let synthesizer = AVSpeechSynthesizer()
+    /// Replaced when the app comes back on screen (see `appBecameActive`).
+    private var synthesizer = AVSpeechSynthesizer()
     /// The sentence being read. Callbacks for any older one are ignored, so a
     /// stopped sentence can't mark the new one as finished.
     private var currentUtterance: AVSpeechUtterance?
@@ -73,9 +74,49 @@ final class ReminderFlow: NSObject {
         self.leadTimeMinutes = leadTimeMinutes
         self.holdMode = holdMode
         self.voice = voice
+        debugLog("update: \(self.reminders.count) events, lead \(leadTimeMinutes) min, step \(step)")
+        refreshReminderOnScreen()
+        withdrawEarlyReminder(at: .now)
         // So the new reminders also pop up while the app is closed.
         ReminderNotifications.shared.schedule(reminders: self.reminders, leadTimeMinutes: leadTimeMinutes)
         checkForDueReminder(at: .now)
+    }
+
+    /// The event of the open reminder screen, `nil` on the watch face.
+    private var openReminder: WatchReminder? {
+        switch step {
+        case .idle: nil
+        case .alert(let reminder), .speakingTitle(let reminder), .speakingDetails(let reminder): reminder
+        }
+    }
+
+    /// An open reminder screen keeps its own copy of the event: swap in the new
+    /// version (new icon, title, time or details), or go back to the face when
+    /// the event was deleted. The stage and any reading stay as they are.
+    private func refreshReminderOnScreen() {
+        guard let shown = openReminder else { return }
+        guard let fresh = reminders.first(where: { $0.id == shown.id }) else {
+            dismiss()
+            return
+        }
+        guard fresh != shown else { return }
+        switch step {
+        case .idle: break
+        case .alert: step = .alert(fresh)
+        case .speakingTitle: step = .speakingTitle(fresh)
+        case .speakingDetails: step = .speakingDetails(fresh)
+        }
+    }
+
+    /// The reminder time got shorter (e.g. 15 → 5 min): a reminder shown early goes
+    /// back to waiting and comes again at the new time. Never while she's listening.
+    private func withdrawEarlyReminder(at date: Date) {
+        guard let open = openReminder, !isSpeaking, !isHolding,
+              date < open.start, !isReminderTime(for: open, at: date)
+        else { return }
+        debugLog("withdraw early reminder: \(open.label)")
+        shownIDs.remove(open.id)
+        dismiss()
     }
 
     // MARK: What to show
@@ -87,6 +128,12 @@ final class ReminderFlow: NSObject {
 
     /// Shows the reminder whose time has come (called every few seconds while the app is open).
     func checkForDueReminder(at date: Date) {
+        recoverFromSilentStop(at: date)
+        // An open reminder whose event is over goes back to the face (with the next event).
+        if let open = openReminder, open.end <= date, !isSpeaking, !isHolding {
+            debugLog("event over, back to face: \(open.label)")
+            dismiss()
+        }
         guard canShowNewReminder(at: date) else { return }
         let due = reminders.first { !shownIDs.contains($0.id) && isReminderTime(for: $0, at: date) }
         if let due { present(due) }
@@ -104,6 +151,11 @@ final class ReminderFlow: NSObject {
         }
         // When events overlap, the one that started last is the one she's in.
         if let current = reminders.last(where: { $0.start <= date && date < $0.end }) {
+            // A long event (a school day, a trip) holds shorter ones: show the next
+            // one inside it instead, so the face doesn't stay on the long one all day.
+            if let next = nextReminder(after: date), next.end <= current.end {
+                return next
+            }
             return current
         }
         return nextReminder(after: date)
@@ -117,6 +169,7 @@ final class ReminderFlow: NSObject {
 
     /// One big vibration, then shows the icon and the 2 words (stage 1).
     func present(_ reminder: WatchReminder) {
+        debugLog("present reminder: \(reminder.label)")
         stopSpeaking()
         isHolding = false
         lastInteraction = .now
@@ -156,6 +209,7 @@ final class ReminderFlow: NSObject {
     /// Stage 1 → 2 (title) → 3 (details) → back to 1. Without details: 1 → 2 → 1.
     /// A stage stays on screen after its reading ends, until her next fast tap.
     func tap(at date: Date = .now) {
+        debugLog("tap on \(step), speaking: \(isSpeaking)")
         lastInteraction = date
         isHolding = false
 
@@ -242,6 +296,7 @@ final class ReminderFlow: NSObject {
     /// (or the most natural voice on the watch).
     private func speak(_ text: String, afterPause pause: TimeInterval = 0) {
         synthesizer.stopSpeaking(at: .immediate)
+        activateAudio()
         currentText = text
         let sentences = Self.sentences(in: text)
         let chosenVoice = voice.voice
@@ -259,12 +314,73 @@ final class ReminderFlow: NSObject {
         // The reading is over when its last sentence ends.
         currentUtterance = last
         isSpeaking = true
+        speechStartedAt = .now
+        debugLog("speak (\(sentences.count) sentences, voice \(chosenVoice?.identifier ?? "default")): \(text)")
     }
+
+    /// When the current reading started, so a stuck one can be told apart from one just starting.
+    private var speechStartedAt: Date = .distantPast
+
+    /// The voice can stop without ever saying it finished (wrist lowered, another
+    /// sound took over, the voice failed to start). The watch would then think it's
+    /// still talking forever: no new reminder would show and taps would seem broken.
+    private func recoverFromSilentStop(at date: Date) {
+        guard isSpeaking, !synthesizer.isSpeaking, date.timeIntervalSince(speechStartedAt) > 3 else { return }
+        debugLog("speech stopped without finishing: reset")
+        currentUtterance = nil
+        isSpeaking = false
+    }
+
+    /// Back on screen after the screen slept: a fresh voice engine, because one that
+    /// was cut off by the screen going dark can stay silent for good.
+    func appBecameActive() {
+        guard !isSpeaking else { return }
+        synthesizer.delegate = nil
+        synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = self
+        debugLog("fresh voice engine")
+    }
+
+    /// The app left the screen (wrist lowered, another app): stop talking cleanly,
+    /// so it's never left half-finished.
+    func appWentToBackground() {
+        guard isSpeaking else { return }
+        debugLog("app left the screen while speaking: stop")
+        isHolding = false
+        stopSpeaking()
+    }
+
+    /// Without this, watchOS treats the voice as a background sound: it's muted
+    /// in Silent Mode and can stay silent. Spoken audio plays on the watch speaker.
+    /// It stays on between readings: switching it off and on again could leave the
+    /// voice silent.
+    private func activateAudio() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, policy: .default)
+            try session.setActive(true)
+        } catch {
+            debugLog("audio session failed: \(error)")
+        }
+        let outputs = session.currentRoute.outputs.map(\.portType.rawValue).joined(separator: ", ")
+        debugLog("audio: volume \(session.outputVolume), out \(outputs)")
+    }
+
+    /// Titles that end with a period but don't end the sentence ("Dr. Roy", "Mr. Ali").
+    private static let abbreviations: Set<String> = [
+        "dr.", "mr.", "mrs.", "ms.", "mme.", "mlle.", "m.", "st.", "ste.", "prof.", "jr.", "sr.", "mt."
+    ]
 
     private static func sentences(in text: String) -> [String] {
         var result: [String] = []
         text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { substring, _, _, _ in
-            if let sentence = substring?.trimmingCharacters(in: .whitespacesAndNewlines), !sentence.isEmpty {
+            guard let sentence = substring?.trimmingCharacters(in: .whitespacesAndNewlines), !sentence.isEmpty else { return }
+            // "…, Dr." + "Roy." is one sentence: read it in one go, without the breath in between.
+            if let previous = result.last,
+               let lastWord = previous.split(separator: " ").last?.lowercased(),
+               abbreviations.contains(lastWord) {
+                result[result.count - 1] = previous + " " + sentence
+            } else {
                 result.append(sentence)
             }
         }
@@ -280,6 +396,7 @@ final class ReminderFlow: NSObject {
     /// The reading ended by itself: say it again while she holds, otherwise stop.
     fileprivate func didFinish(_ utterance: AVSpeechUtterance) {
         guard utterance === currentUtterance else { return }
+        debugLog("speech finished")
         if isHolding {
             speak(currentText, afterPause: 0.6)
         } else {
@@ -289,7 +406,19 @@ final class ReminderFlow: NSObject {
     }
 }
 
+/// Temporary, Debug builds only: what the watch decides, to follow a test from the Mac's console.
+nonisolated func debugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    print("[Timely \(Date.now.formatted(date: .omitted, time: .standard))] \(message())")
+    #endif
+}
+
 extension ReminderFlow: AVSpeechSynthesizerDelegate {
+    /// Debug only: tells apart "the voice never started" from "it played but wasn't heard".
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        debugLog("speech started")
+    }
+
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         nonisolated(unsafe) let finished = utterance
         Task { @MainActor in self.didFinish(finished) }

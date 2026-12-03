@@ -18,6 +18,7 @@ struct ContentView: View {
     private static let holdDelay: Duration = .milliseconds(450)
     @State private var holdTimer: Task<Void, Never>?
     @State private var isHolding = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         // The stack owns the bar that holds the system clock, so it can be hidden.
@@ -53,6 +54,16 @@ struct ContentView: View {
         // VoiceOver's double tap works like a tap.
         .accessibilityAction { flow.tap() }
         .onAppear { ReminderNotifications.shared.attach(flow) }
+        // Back on screen (wrist raised, or reopened): switch to an event whose
+        // 5-minute window started meanwhile right away, not at the next minute.
+        .onChange(of: scenePhase) { _, phase in
+            debugLog("scene: \(phase)")
+            if phase == .active {
+                flow.appBecameActive()
+                flow.checkForDueReminder(at: .now)
+            }
+            if phase == .background { flow.appWentToBackground() }
+        }
         // Due reminders also show when the face isn't on screen (e.g. after a reading).
         .task {
             while !Task.isCancelled {

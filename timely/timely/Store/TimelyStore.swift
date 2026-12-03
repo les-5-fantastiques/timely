@@ -550,7 +550,8 @@ final class TimelyStore {
                     "voiceIdentifier": voiceIdentifier ?? ""
                 ]
             )
-            WatchSync.shared.sendPhotos(named: upcoming.compactMap(\.imageFileName), from: Self.photosDirectory)
+            // Sync now sends every photo again, in case one got lost on the way.
+            WatchSync.shared.sendPhotos(named: upcoming.compactMap(\.imageFileName), from: Self.photosDirectory, resendAll: force)
             watchSyncProblem = WatchSync.shared.problem
             if watchSyncProblem == nil { lastSync = .now }
         } catch {
@@ -569,7 +570,8 @@ final class TimelyStore {
         let end = Calendar.current.date(byAdding: .day, value: Self.daysSentToWatch, to: start) ?? start
         let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
         return eventStore.events(matching: predicate)
-            .filter { $0.status != .canceled }
+            // Same as the day on the iPhone: no all-day events, they'd fill the watch face all day.
+            .filter { $0.status != .canceled && !$0.isAllDay }
             .map { withResolvedIcon(TimelyEvent(calendarEvent: $0)) }
             .sorted { $0.start < $1.start }
     }
@@ -602,6 +604,8 @@ final class TimelyStore {
     func addTestEvents() throws {
         guard let eventStore, calendarAccess == .granted else { return }
         guard let calendar = eventStore.defaultCalendarForNewEvents else { return }
+        // A new set replaces the last one, so old test events don't overlap the new ones.
+        try removeTestEvents()
 
         // Whole minutes, so the reminder time lines up with the watch face's minute ticks.
         let base = Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now
@@ -612,20 +616,23 @@ final class TimelyStore {
             event.location = sample.location
             event.notes = sample.notes
             event.startDate = base.addingTimeInterval(Double(sample.minutes) * 60)
-            event.endDate = event.startDate.addingTimeInterval(30 * 60)
+            event.endDate = event.startDate.addingTimeInterval(Double(Self.testEventMinutes) * 60)
             try eventStore.save(event, span: .thisEvent, commit: false)
         }
         try eventStore.commit()
         showDate(.now)
     }
 
-    /// One hour apart, so each reminder can be tried on its own.
+    /// How long each test event lasts: they follow each other with no gap.
+    static let testEventMinutes = 5
+
+    /// Back to back, 5 minutes each, so the watch moves from one event to the next every 5 minutes.
     private static let testSamples: [(minutes: Int, title: String, location: String?, notes: String?)] = [
-        (12, "Soccer game", "Gatineau park", "Everybody's wearing pink."),
-        (72, "Math class", "Room 12", nil),
-        (132, "Dentist", "Dr. Roy", "Bring your retainer."),
-        (192, "Homework", nil, "Math page 12."),
-        (252, "Mr. Ali", "Office", "He has your book.")
+        (10, "Soccer game", "Gatineau park", "Everybody's wearing pink."),
+        (15, "Math class", "Room 12", nil),
+        (20, "Dentist", "Dr. Roy", "Bring your retainer."),
+        (25, "Homework", nil, "Math page 12."),
+        (30, "Mr. Ali", "Office", "He has your book.")
     ]
 
     /// Removes earlier test events (same titles, within two months either way),

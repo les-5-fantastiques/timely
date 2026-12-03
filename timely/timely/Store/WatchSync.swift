@@ -76,13 +76,19 @@ final class WatchSync: NSObject {
         try? session.updateApplicationContext(context)
     }
 
-    /// Photos already sent since the app launched, so each one goes only once.
+    /// Photos already sent since the app launched, so each one goes only once
+    /// (unless the watch asks for it again, or `resendAll`).
     private var sentPhotos: Set<String> = []
+    /// Where the photos are, to answer the watch when it asks for missing ones.
+    private var photosDirectory: URL?
 
     /// Sends the parents' photos the watch doesn't have yet (300×300 JPEGs, small).
+    /// `resendAll` (Sync now) sends them again even if they were sent before.
     /// File transfers continue in the background and only work on real devices,
     /// not in the Simulator.
-    func sendPhotos(named fileNames: [String], from directory: URL) {
+    func sendPhotos(named fileNames: [String], from directory: URL, resendAll: Bool = false) {
+        photosDirectory = directory
+        if resendAll { sentPhotos.subtract(fileNames) }
         guard WCSession.isSupported(),
               WCSession.default.activationState == .activated,
               WCSession.default.isWatchAppInstalled
@@ -119,6 +125,16 @@ extension WatchSync: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         guard error != nil, let name = fileTransfer.file.metadata?["fileName"] as? String else { return }
         Task { @MainActor in self.photoTransferFailed(name) }
+    }
+
+    /// The watch lists the photos it doesn't have (lost transfer, watch app reinstalled…): send them again.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        // Only file names, never paths, so nothing outside the photos folder can be sent.
+        guard let missing = (userInfo["missingPhotos"] as? [String])?.map({ ($0 as NSString).lastPathComponent }) else { return }
+        Task { @MainActor in
+            guard let directory = self.photosDirectory else { return }
+            self.sendPhotos(named: missing, from: directory, resendAll: true)
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

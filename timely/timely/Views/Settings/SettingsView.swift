@@ -295,7 +295,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Testing", systemImage: "hammer")
                 .font(.headline)
-            Text("Adds 5 events to your Calendar, one hour apart, starting in 12 minutes. The watch reminds her \(store.leadTimeMinutes) min before each one.")
+            Text("Adds 5 events to your Calendar, \(TimelyStore.testEventMinutes) min each, back to back, starting in 10 minutes. Adding them again replaces the last set. The watch reminds her \(store.leadTimeMinutes) min before each one.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
             Button {

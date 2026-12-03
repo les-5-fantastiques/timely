@@ -28,7 +28,10 @@ final class PhoneSync: NSObject {
     private func apply(_ context: [String: Any]) {
         guard let data = context["events"] as? Data,
               let reminders = try? JSONDecoder().decode([WatchReminder].self, from: data)
-        else { return }
+        else {
+            debugLog("events from the iPhone couldn't be read")
+            return
+        }
         let leadTime = context["leadTimeMinutes"] as? Int ?? flow.leadTimeMinutes
         let holdMode = (context["holdMode"] as? String).flatMap(HoldMode.init(rawValue:)) ?? flow.holdMode
         var voice = flow.voice
@@ -38,6 +41,16 @@ final class PhoneSync: NSObject {
             voice.identifier = identifier.isEmpty ? nil : identifier
         }
         flow.update(reminders: reminders, leadTimeMinutes: leadTime, holdMode: holdMode, voice: voice)
+        requestMissingPhotos(for: reminders)
+    }
+
+    /// Asks the iPhone again for the photos these events use that aren't on the watch
+    /// (a transfer got lost, or the watch app was reinstalled). Queued by the system,
+    /// so it reaches the iPhone even if it's out of range right now.
+    private func requestMissingPhotos(for reminders: [WatchReminder]) {
+        let missing = Set(reminders.compactMap(\.imageFileName)).filter { !WatchPhotos.exists($0) }
+        guard !missing.isEmpty, WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(["missingPhotos": missing.sorted()])
     }
 
     /// Keeps a background wake-up going until everything the iPhone sent has arrived
@@ -96,6 +109,11 @@ final class WatchPhotos {
         _ = version
         let url = Self.directory.appending(path: (fileName as NSString).lastPathComponent)
         return UIImage(contentsOfFile: url.path(percentEncoded: false))
+    }
+
+    nonisolated static func exists(_ fileName: String) -> Bool {
+        let url = directory.appending(path: (fileName as NSString).lastPathComponent)
+        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
     }
 
     nonisolated static func store(_ source: URL, named fileName: String) {
